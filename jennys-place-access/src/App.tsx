@@ -44,9 +44,9 @@ export default function App() {
     await supabase.auth.signOut();
   }, []);
 
-  if (session === undefined) return <div className="splash"><img src="/wordmark.svg" alt="Jenny's Place" width="220" /></div>;
+  if (session === undefined) return <div className="splash" role="status"><span className="spinner" aria-hidden="true" /><span className="sr-only">Loading</span></div>;
   if (!session) return <Login notice={notice} clearNotice={() => setNotice(null)} />;
-  if (!profile) return <div className="splash"><img src="/wordmark.svg" alt="Jenny's Place" width="220" /></div>;
+  if (!profile) return <div className="splash" role="status"><span className="spinner" aria-hidden="true" /><span className="sr-only">Loading</span></div>;
   if (profile.must_change_password) return <ChangePassword profile={profile} onDone={loadProfile} onSignOut={() => signOut()} />;
   return <SignedIn profile={profile} signOut={signOut} reload={loadProfile} />;
 }
