@@ -6,6 +6,7 @@ import { PasswordForm } from "./ChangePassword";
 import { IncomingCall, type GateCall } from "../GateCall";
 import { enablePush, pushEnabled, pushProblem } from "../push";
 import { chime, unlockSound } from "../ring";
+import { ContactList } from "../Contacts";
 
 type UnitWorker = { id: string; full_name: string; days: number[]; active: boolean };
 type TenantData = { unit: Unit | null; visits: Visit[]; passes: Pass[]; vehicles: Vehicle[]; workers: UnitWorker[]; notices: Notice[]; sos: Incident[]; calls: GateCall[] };
@@ -74,6 +75,7 @@ export default function Tenant({ profile, onSignOut, reload }: { profile: Profil
         { id: "home", label: "Gate", icon: "gate", badge: pending.length, alert: true },
         { id: "sos", label: "SOS", icon: "sos" },
         { id: "messages", label: "Messages", icon: "messages", badge: unread, alert: true },
+        { id: "contacts", label: "Contacts", icon: "people", hint: "Phone the guards or maintenance" },
         { id: "history", label: "Visitor history", icon: "history", hint: "Who came to your unit, and when" },
         { id: "account", label: "Settings", icon: "account", hint: "Your details, vehicles and password" },
       ]}
@@ -85,6 +87,7 @@ export default function Tenant({ profile, onSignOut, reload }: { profile: Profil
           {tab === "codes" && <Codes passes={data.passes} open={openPasses} workers={data.workers} refresh={refresh} />}
           {tab === "sos" && <Sos sent={data.sos} refresh={refresh} />}
           {tab === "messages" && <Messages notices={data.notices} readAt={readAt} />}
+          {tab === "contacts" && <ContactList />}
           {tab === "history" && <History visits={data.visits} />}
           {tab === "account" && <Account profile={profile} unit={data.unit?.label} vehicles={data.vehicles} refresh={refresh} reload={reload} />}
         </>

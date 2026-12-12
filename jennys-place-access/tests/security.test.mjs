@@ -296,6 +296,25 @@ await check("notification subscriptions are private and only the gate can send o
   assert.equal(sql(`select count(*) from push_subscriptions`), "0");
 });
 
+console.log("\nContact numbers");
+await check("residents see guard and listed numbers; only the admin changes the list", async () => {
+  const add = { p_kind: "maintenance", p_name: "Thabo (plumber)", p_phone: "082 555 0101", p_note: "Weekdays" };
+  assert.ok((await t1.rpc("admin_add_contact", add)).error, "tenant adding a contact");
+  assert.ok((await guard.rpc("admin_add_contact", add)).error, "guard adding a contact");
+  assert.ok((await admin.rpc("admin_add_contact", { ...add, p_phone: "call me" })).error, "not a number");
+  const made = await admin.rpc("admin_add_contact", add);
+  assert.equal(made.error, null);
+  const seen = (await t1.rpc("complex_contacts")).data;
+  assert.ok(seen.some((c) => c.name === "Thabo (plumber)" && c.phone === "0825550101" && c.kind === "maintenance"), "listed contact");
+  assert.equal(seen.filter((c) => !c.listed).length, Number(sql(`select count(*) from profiles where role='guard' and active and coalesce(phone,'')<>''`)), "guards with a number");
+  assert.ok(!seen.some((c) => !c.listed && c.kind !== "security"), "only guards come from accounts");
+  denied(await t1.from("contacts").select("*"), "reading the table directly");
+  assert.ok((await client().rpc("complex_contacts")).error || (await client().rpc("complex_contacts")).data.length === 0, "signed out");
+  assert.ok((await t1.rpc("admin_remove_contact", { p_id: made.data })).error, "tenant removing a contact");
+  assert.equal((await admin.rpc("admin_remove_contact", { p_id: made.data })).error, null);
+  assert.ok(!(await t1.rpc("complex_contacts")).data.some((c) => c.listed));
+});
+
 console.log("\nBookings, SOS and messages");
 const dow = new Date(new Date().toLocaleString("en-US", { timeZone: "Africa/Johannesburg" })).getDay() || 7;
 const exitCode = (c, code, visit) => c.rpc("guard_exit_with_code", visit ? { p_code: code, p_visit_id: visit } : { p_code: code });

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { ContactAdmin } from "../Contacts";
 import { call, friendly, invoke, supabase, type Incident, type Notice, type Profile, type Role, type Unit, type Visit, type Worker, type WorkerKind } from "../supabase";
 import { byLabel, downloadCsv, fmtDateTime, fmtTime, minutesAgo, saDate, useLive } from "../lib";
 import { APPROVAL_LABEL, Btn, CATEGORY_LABEL, DAY_NAMES, Empty, Field, Sheet, Shell, STATUS_LABEL, StatusPill, useToast } from "../ui";
@@ -45,6 +46,7 @@ export default function Admin({ profile, onSignOut, reload }: { profile: Profile
         { id: "alerts", label: "Alerts", icon: "alerts", badge: openAlerts.length, alert: true },
         { id: "workers", label: "Workers", icon: "workers", hint: "Domestic, garden and maintenance staff and their codes" },
         { id: "messages", label: "Messages", icon: "messages", hint: "Post a notice to all residents and the gate" },
+        { id: "contacts", label: "Contact numbers", icon: "people", hint: "Guard and maintenance numbers residents can phone" },
         { id: "banned", label: "Banned list", icon: "sos", hint: "Vehicles and people the gate must refuse" },
         { id: "units", label: "Units", icon: "units", hint: "The units in the complex" },
         { id: "audit", label: "Audit log", icon: "audit", hint: "Everything that was done, and by whom" },
@@ -64,6 +66,7 @@ export default function Admin({ profile, onSignOut, reload }: { profile: Profile
           {tab === "workers" && <Workers units={data.units} maps={maps} />}
           {tab === "messages" && <NoticeBoard />}
           {tab === "banned" && <BannedList />}
+          {tab === "contacts" && <ContactAdmin />}
           {tab === "units" && <Units data={data} refresh={refresh} />}
           {tab === "alerts" && <Alerts incidents={data.incidents} maps={maps} refresh={refresh} />}
           {tab === "audit" && <Audit maps={maps} />}
@@ -707,6 +710,7 @@ const ACTION_LABEL: Record<string, string> = {
   "pass.lookup_locked": "Code entry locked after wrong codes", "visit.admitted_with_code": "Let someone in with a code",
   "visit.requested": "Logged a visitor without a code", "visit.approved": "Approved a visitor", "visit.denied": "Refused a visitor",
   "visit.entered": "Let an approved visitor in", "visit.exited": "Signed someone out", "visit.exit_code_issued": "Gave a visitor a new exit code", "visit.cancelled": "Cancelled a gate request",
+  "contact.added": "Added a contact number", "contact.removed": "Removed a contact number",
   "banned.added": "Added to the banned list", "banned.removed": "Removed from the banned list",
   "banned.stopped": "Banned vehicle or person stopped at the gate",
   "incident.sos": "Sent an SOS", "notice.posted": "Posted a message", "notice.deleted": "Deleted a message",

@@ -23,6 +23,7 @@ A web app (installable on any phone) for the gate at Jenny's Place.
 - **Notifications**: when the guard logs a visitor without a code, every resident of that unit who turned notifications on gets one on their phone (Gate or More, "Turn on notifications"). On an iPhone the app must first be added to the Home Screen.
 - **Calls from the gate**: the guard taps "Call in the app". Every resident of the unit with the app open sees the call, can talk to the guard, and taps **Grant access** or **Deny**. The guard also has an ordinary phone link for each resident's number.
 - **More than one resident per unit**: add each person under People with the same unit. Each has their own sign-in and can make codes, answer the gate and take calls.
+- **Contacts**: the guards' numbers (taken from their accounts) and the maintenance, management and emergency numbers the administrator lists under Contact numbers, each with a one-tap Phone button.
 - **SOS**: alerts the guard and the administrator with the resident's unit and phone number; the guard answers it.
 - **Messages**: notices posted by the administrator.
 - **More**: visitor history, vehicles, details and password.
