@@ -240,7 +240,7 @@ await guard.getByRole("button", { name: "Let in" }).click();
 await guard.getByText("No visitors waiting.").waitFor();
 step("visitor without a code: request reaches the tenant live, approval reaches the guard live");
 
-// ---- the guard calls the unit in the app; the resident answers and presses 9
+// ---- the guard calls the unit in the app; the resident answers and grants access
 await guard.getByRole("button", { name: "Arriving on foot" }).click();
 await arrive.getByRole("button", { name: "No code: ask the tenant" }).click();
 await arrive.getByLabel("Unit being visited").selectOption({ label: "Unit 4" });
@@ -255,15 +255,13 @@ await ringing.getByRole("button", { name: "Answer and talk to the guard" }).clic
 await ringing.getByText("You can talk now.").waitFor({ timeout: 20000 });
 await arrive.getByText("You can talk now.").waitFor({ timeout: 20000 });
 await shot(guard, "09e-guard-on-call");
-await ringing.getByRole("button", { name: "5", exact: true }).click();
-await ringing.getByText("Press 9 to let them in, or 0 to refuse.").waitFor();
-await ringing.getByRole("button", { name: "9, let them in" }).click();
+await ringing.getByRole("button", { name: "Grant access" }).click();
 await tenant.getByText("The gate has been told to let them in.").waitFor();
-await arrive.getByText("The resident pressed 9: let the visitor in.").waitFor({ timeout: 10000 });
+await arrive.getByText("The resident granted access: let the visitor in.").waitFor({ timeout: 10000 });
 await arrive.getByRole("button", { name: "Close", exact: true }).last().click();
 await guard.getByRole("button", { name: "Let in" }).click();
 await guard.getByText("No visitors waiting.").waitFor();
-step("guard calls the unit in the app: the resident answers, they can talk, and pressing 9 lets the visitor in");
+step("guard calls the unit in the app: the resident answers, they can talk, and Grant access lets the visitor in");
 
 // ---- refusal by phone, sign-out without a code, panic
 await guard.getByRole("button", { name: "Arriving on foot" }).click();

@@ -1,5 +1,5 @@
 // A call from the gate to the residents of a unit, inside the app. The
-// resident hears the guard and settles it on a keypad: 9 opens, 0 refuses.
+// resident hears the guard and taps Grant access or Deny.
 import { useEffect, useRef, useState } from "react";
 import { call, invoke, supabase, type Visit } from "./supabase";
 import { Btn, Sheet, useToast } from "./ui";
@@ -121,7 +121,7 @@ export function useVoice(callId: string | null, side: "gate" | "resident") {
 
 const VOICE_TEXT = {
   off: "", connecting: "Connecting the sound…", connected: "You can talk now.",
-  failed: "The sound could not connect on this network. Use the keypad, or phone instead.",
+  failed: "The sound could not connect on this network. The resident can still grant or deny access, or phone instead.",
 };
 
 /** Follows one call as it changes. */
@@ -171,8 +171,8 @@ export function CallFromGate({ visit, unit, canCall }: { visit: Visit; unit: str
   const text: Record<GateCall["status"], string> = {
     ringing: `Ringing the residents of unit ${unit}…`,
     answered: "The resident answered.",
-    granted: "The resident pressed 9: let the visitor in.",
-    refused: "The resident pressed 0: entry refused.",
+    granted: "The resident granted access: let the visitor in.",
+    refused: "The resident denied access: entry refused.",
     missed: "No answer. Try again, or phone the resident.",
     ended: "The call ended without an answer about the visitor.",
   };
@@ -185,10 +185,10 @@ export function CallFromGate({ visit, unit, canCall }: { visit: Visit; unit: str
             <span className="call-dot" aria-hidden="true" />
             <strong>{text[status]}</strong>
           </div>
-          <p className="muted">About {visit.visitor_name}. The resident presses 9 to let them in or 0 to refuse.</p>
+          <p className="muted">About {visit.visitor_name}. The resident taps Grant access or Deny.</p>
           {status === "answered" && (
             <>
-              <p className="muted">{voice.micOk ? VOICE_TEXT[voice.state] : "The microphone is blocked, so the resident cannot hear you. They can still use the keypad."}</p>
+              <p className="muted">{voice.micOk ? VOICE_TEXT[voice.state] : "The microphone is blocked, so the resident cannot hear you. They can still grant or deny access."}</p>
               {voice.micOk && <Btn onClick={voice.toggleMute}>{voice.muted ? "Unmute" : "Mute"}</Btn>}
             </>
           )}
@@ -200,7 +200,6 @@ export function CallFromGate({ visit, unit, canCall }: { visit: Visit; unit: str
   );
 }
 
-const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"];
 
 /** Resident: the gate is calling. Shown over everything else. */
 export function IncomingCall({ gateCall, visit, me, onDone }: {
@@ -221,8 +220,8 @@ export function IncomingCall({ gateCall, visit, me, onDone }: {
     return () => { clearInterval(timer); navigator.vibrate?.(0); };
   }, [gateCall.status]);
 
-  async function press(key: string) {
-    if (key !== "9" && key !== "0") return setHint("Press 9 to let them in, or 0 to refuse.");
+  async function decide(grant: boolean) {
+    const key = grant ? "9" : "0"; // the same answers a phone keypad gives
     setBusy(true);
     try {
       const result = await call<string>("tenant_call_key", { p_call_id: gateCall.id, p_key: key });
@@ -242,14 +241,11 @@ export function IncomingCall({ gateCall, visit, me, onDone }: {
       <h2>{name}</h2>
       <p className="incoming-detail">{detail || "is at the gate without a code"}</p>
       {mine
-        ? <p className="incoming-voice">{voice.micOk ? VOICE_TEXT[voice.state] : "Your microphone is blocked. You can hear the guard and use the keypad."}</p>
-        : <Btn kind="go" big onClick={() => call("tenant_answer_call", { p_call_id: gateCall.id })}>Answer and talk to the guard</Btn>}
-      <p className="incoming-how"><b>9</b> lets them in · <b>0</b> refuses</p>
-      <div className="keypad" aria-label="Keypad">
-        {KEYS.map((k) => (
-          <button key={k} type="button" disabled={busy} className={k === "9" ? "open" : k === "0" ? "refuse" : ""}
-            aria-label={k === "9" ? "9, let them in" : k === "0" ? "0, refuse" : k} onClick={() => press(k)}>{k}</button>
-        ))}
+        ? <p className="incoming-voice">{voice.micOk ? VOICE_TEXT[voice.state] : "Your microphone is blocked. You can hear the guard and still answer below."}</p>
+        : <Btn kind="primary" big onClick={() => call("tenant_answer_call", { p_call_id: gateCall.id })}>Answer and talk to the guard</Btn>}
+      <div className="incoming-decide">
+        <button type="button" className="grant" disabled={busy} onClick={() => decide(true)}>Grant access</button>
+        <button type="button" className="deny" disabled={busy} onClick={() => decide(false)}>Deny</button>
       </div>
       {hint && <p className="incoming-hint" role="alert">{hint}</p>}
       <div className="incoming-foot">

@@ -435,19 +435,15 @@ figcaption { font-size: 0.84rem; color: var(--muted); margin-top: 4px; }
 .incoming h2 { font-size: 1.9rem; letter-spacing: -0.025em; line-height: 1.15; }
 .incoming-detail { color: rgba(185, 211, 236, 0.85); margin-bottom: 8px; }
 .incoming-voice { color: var(--steel); min-height: 1.5em; }
-.incoming-how { color: rgba(185, 211, 236, 0.85); font-size: 0.92rem; margin-top: 6px; }
-.incoming-how b { color: #fff; font-family: var(--mono); }
-.keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.keypad button {
-  height: 62px; border-radius: 14px; border: 1px solid rgba(185, 211, 236, 0.22); cursor: pointer;
-  background: rgba(255, 255, 255, 0.06); color: #fff; font-family: var(--mono); font-size: 1.5rem; font-weight: 600;
-  transition: background-color 0.12s ease, transform 0.08s ease;
+.incoming-decide { display: grid; gap: 12px; margin-top: 10px; }
+.incoming-decide button {
+  min-height: 64px; border-radius: 14px; border: 0; color: #fff; font: inherit; font-size: 1.15rem; font-weight: 650; cursor: pointer;
 }
-.keypad button:active { transform: scale(0.96); background: rgba(255, 255, 255, 0.16); }
-.keypad button.open { background: var(--go); border-color: var(--go); }
-.keypad button.refuse { background: var(--stop); border-color: var(--stop); }
-.keypad button:disabled { opacity: 0.5; }
-.keypad button:focus-visible, .incoming-quiet:focus-visible { outline-color: var(--steel); }
+.incoming-decide button:active { transform: scale(0.98); }
+.incoming-decide .grant { background: var(--go); }
+.incoming-decide .deny { background: var(--stop); }
+.incoming-decide button:disabled { opacity: 0.5; }
+.incoming-decide button:focus-visible, .incoming-quiet:focus-visible { outline-color: var(--steel); }
 .incoming-hint { color: #ffd7a8; font-weight: 560; }
 .incoming-foot { display: flex; justify-content: center; gap: 10px; margin-top: 6px; }
 .incoming-quiet { min-height: 44px; padding: 8px 18px; border-radius: 10px; border: 1px solid rgba(185, 211, 236, 0.28); background: transparent; color: #fff; font-weight: 560; cursor: pointer; }
