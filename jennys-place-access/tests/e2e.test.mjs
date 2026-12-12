@@ -22,6 +22,8 @@ const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isM
 const errors = [];
 async function open(opts) {
   const ctx = await browser.newContext(opts);
+  // these phones have already answered the one-time request for notifications and the microphone
+  await ctx.addInitScript(() => localStorage.setItem("jp-permissions-offered", "1"));
   const page = await ctx.newPage();
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => m.type() === "error" && !/Failed to load resource/.test(m.text()) && errors.push(m.text()));

@@ -3,7 +3,7 @@ import { disablePush } from "./push";
 import type { Session } from "@supabase/supabase-js";
 import { supabase, type Profile } from "./supabase";
 import { useIdleSignOut } from "./lib";
-import { InstallOffer } from "./Install";
+import { Setup } from "./Install";
 import Login from "./screens/Login";
 import ChangePassword from "./screens/ChangePassword";
 import Guard from "./screens/Guard";
@@ -60,5 +60,5 @@ function SignedIn({ profile, signOut, reload }: { profile: Profile; signOut: (wh
   const screen = profile.role === "guard" ? <Guard profile={profile} onSignOut={out} />
     : profile.role === "tenant" ? <Tenant profile={profile} onSignOut={out} reload={reload} />
     : <Admin profile={profile} onSignOut={out} reload={reload} />;
-  return <>{screen}<InstallOffer /></>;
+  return <>{screen}<Setup role={profile.role} /></>;
 }

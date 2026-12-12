@@ -455,3 +455,9 @@ figcaption { font-size: 0.84rem; color: var(--muted); margin-top: 4px; }
 
 /* Numbered steps, e.g. adding the app to an iPhone's home screen. */
 .steps { margin: 0; padding-left: 1.3em; display: grid; gap: 8px; }
+
+/* What the app asks permission for. */
+.asks { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.asks li { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.asks li.ok { border-color: var(--go); }
+.asks li.ok b { color: var(--go); }
