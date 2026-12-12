@@ -461,3 +461,17 @@ figcaption { font-size: 0.84rem; color: var(--muted); margin-top: 4px; }
 .asks li { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
 .asks li.ok { border-color: var(--go); }
 .asks li.ok b { color: var(--go); }
+
+/* Passes: the QR code, and the photo the guard checks. */
+.qr { display: block; width: min(100%, 300px); margin: 0 auto; border-radius: 12px; border: 1px solid var(--line); }
+.pass-name { display: grid; gap: 2px; text-align: center; margin: 0; }
+.pass-name strong { font-size: 1.25rem; letter-spacing: -0.01em; }
+.pass-name span { color: var(--muted, #5b6676); }
+.worker-card { display: grid; gap: 12px; }
+.face { width: 112px; height: 140px; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); background: var(--slate-soft); flex: none; }
+.face.empty { display: grid; place-items: center; text-align: center; padding: 8px; font-size: 0.82rem; color: var(--slate); }
+.face-edit, .pass-check { display: flex; gap: 14px; align-items: flex-start; }
+.face-edit .grow, .pass-check .grow { display: grid; gap: 6px; }
+.pass-check .face { width: 150px; height: 188px; }
+.pass-check strong { font-size: 1.3rem; letter-spacing: -0.01em; }
+.file-btn.disabled { opacity: 0.6; pointer-events: none; }

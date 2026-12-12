@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { ContactAdmin } from "../Contacts";
+import { FaceEditor, WorkerCard as GateCard } from "../Pass";
 import { call, friendly, invoke, supabase, type Incident, type Notice, type Profile, type Role, type Unit, type Visit, type Worker, type WorkerKind } from "../supabase";
 import { byLabel, downloadCsv, fmtDateTime, fmtTime, minutesAgo, saDate, useLive } from "../lib";
 import { APPROVAL_LABEL, Btn, CATEGORY_LABEL, DAY_NAMES, Empty, Field, Sheet, Shell, STATUS_LABEL, StatusPill, useToast } from "../ui";
@@ -447,6 +448,7 @@ function EditPerson({ person, me, units, onClose, onChanged, onIssued }: {
         await run({ action: "update", full_name: name, phone, unit_id: person.role === "tenant" ? unitId : null });
         toast("Saved."); onChanged();
       }}>Save changes</Btn>
+      {person.role === "tenant" && <><hr /><FaceEditor kind="tenant" id={person.id} name={person.full_name} /></>}
       <hr />
       <Btn onClick={async () => onIssued((await run({ action: "reset_password" })).temp_password)}>Reset password</Btn>
       {!self && (
@@ -687,6 +689,8 @@ function WorkerCard({ worker: w, unit, onClose, onEdit, onChanged }: {
         if (navigator.share) { try { await navigator.share({ text: message }); } catch { /* closed */ } }
         else { await navigator.clipboard.writeText(message); toast("Message copied. Paste it to the worker."); }
       }}>Send code to worker</Btn>
+      <GateCard workerId={w.id} name={w.full_name} line={WORKER_KINDS.find((k) => k.id === w.kind)!.label} />
+      <FaceEditor kind="worker" id={w.id} name={w.full_name} />
       <Btn onClick={onEdit}>Edit details or days</Btn>
       <Btn onClick={async () => {
         const code = await call<string>("admin_new_worker_code", { p_id: w.id });
@@ -710,6 +714,8 @@ const ACTION_LABEL: Record<string, string> = {
   "pass.lookup_locked": "Code entry locked after wrong codes", "visit.admitted_with_code": "Let someone in with a code",
   "visit.requested": "Logged a visitor without a code", "visit.approved": "Approved a visitor", "visit.denied": "Refused a visitor",
   "visit.entered": "Let an approved visitor in", "visit.exited": "Signed someone out", "visit.exit_code_issued": "Gave a visitor a new exit code", "visit.cancelled": "Cancelled a gate request",
+  "pass.resident_scanned": "Scanned a resident's pass", "pass.resident_refused": "Refused a deactivated resident's pass",
+  "pass.resident_renewed": "Made a new resident pass", "pass.worker_renewed": "Made a new worker card",
   "contact.added": "Added a contact number", "contact.removed": "Removed a contact number",
   "banned.added": "Added to the banned list", "banned.removed": "Removed from the banned list",
   "banned.stopped": "Banned vehicle or person stopped at the gate",

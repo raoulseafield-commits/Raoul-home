@@ -127,6 +127,11 @@ export function readFields(data: number[]): Licence | null {
   return { name: name.slice(0, 80), idNumber, licenceNumber };
 }
 
+/** A resident's pass or a worker's gate card (a QR code made by this app). */
+export function parsePass(text: string): string | null {
+  return /^JP[RW]\.[0-9a-f]{64}$/.test(text.trim()) ? text.trim() : null;
+}
+
 // ---------------------------------------------------------------- camera reading
 
 export type Barcode = { text: string; bytes: Uint8Array };
@@ -147,7 +152,7 @@ export function loadReader(): Promise<Reader> {
       // Alternate between two ways of separating black from white: one copes
       // with shadows, the other with glare on a laminated card.
       const found = await zxing.readBarcodes(input, {
-        formats: ["PDF417"], tryHarder: true, tryRotate: true, tryInvert: false, maxNumberOfSymbols: 1,
+        formats: ["PDF417", "QRCode"], tryHarder: true, tryRotate: true, tryInvert: false, maxNumberOfSymbols: 1,
         binarizer: attempt % 2 ? "GlobalHistogram" : "LocalAverage",
       });
       return found.filter((r) => r.isValid).map((r) => ({ text: r.text, bytes: r.bytes }));

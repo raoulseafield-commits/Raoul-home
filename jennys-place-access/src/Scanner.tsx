@@ -1,21 +1,25 @@
 import { useEffect, useRef, useState } from "react";
-import { loadReader, parseDisc, parseLicence, type Barcode, type Disc, type Licence } from "./scan";
+import { loadReader, parseDisc, parseLicence, parsePass, type Barcode, type Disc, type Licence } from "./scan";
 
 type Props =
   | { kind: "disc"; onResult: (d: Disc) => void }
-  | { kind: "licence"; onResult: (l: Licence) => void };
+  | { kind: "licence"; onResult: (l: Licence) => void }
+  | { kind: "pass"; onResult: (text: string) => void };
 
 const AIM = {
   disc: "Hold the phone over the barcode on the licence disc in the windscreen.",
   licence: "Hold the barcode on the back of the card inside the frame, about a hand's width away. Keep it flat and out of glare.",
+  pass: "Hold the phone over the square code on the resident's phone or the worker's card.",
 };
 const SLOW = {
   disc: "Still looking. Move closer and hold steady.",
   licence: "Still looking. Fill the frame with the barcode, tilt the card to lose the glare, or use a photo instead.",
+  pass: "Still looking. Move closer, and ask them to turn the screen brightness up.",
 };
 const WRONG = {
   disc: "That barcode is not a vehicle licence disc.",
   licence: "That barcode is not a South African driver's licence.",
+  pass: "That is not a Jenny's Place pass.",
 };
 
 /** Live camera view that reads a licence disc or a driver's licence barcode. */
@@ -31,10 +35,10 @@ export default function Scanner(props: Props) {
 
   function accept(codes: Barcode[]): boolean {
     for (const code of codes) {
-      const parsed = kind === "disc" ? parseDisc(code.text) : parseLicence(code.bytes);
+      const parsed = kind === "disc" ? parseDisc(code.text) : kind === "pass" ? parsePass(code.text) : parseLicence(code.bytes);
       if (parsed) {
         navigator.vibrate?.(120);
-        (onResult.current as (r: Disc | Licence) => void)(parsed);
+        (onResult.current as (r: Disc | Licence | string) => void)(parsed);
         return true;
       }
     }
@@ -142,7 +146,7 @@ export default function Scanner(props: Props) {
         <button type="button" className="btn plain" aria-pressed={torch} onClick={flipTorch}>{torch ? "Turn the light off" : "Turn the light on"}</button>
       )}
       <label className="btn plain file-btn">
-        <input type="file" accept="image/*" capture="environment" aria-label={`Photo of the ${kind === "disc" ? "licence disc" : "driver's licence"} barcode`}
+        <input type="file" accept="image/*" capture="environment" aria-label={`Photo of the ${kind === "disc" ? "licence disc barcode" : kind === "pass" ? "pass" : "driver's licence barcode"}`}
           onChange={(e) => { fromPhoto(e.target.files?.[0]); e.target.value = ""; }} />
         Use a photo instead
       </label>

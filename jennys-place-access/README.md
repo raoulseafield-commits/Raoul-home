@@ -34,6 +34,14 @@ The logo is `public/logo.svg` (shown on the sign-in screen and in the header) an
 
 The administrator keeps a **banned list** of number plates and ID numbers (More, Banned list). The guard is warned the moment a matching licence disc or driver's licence is scanned, and the database refuses to let them in.
 
+## Passes instead of codes
+
+No extra hardware is needed: the guard's phone camera does the checking.
+
+- **Resident pass.** A resident opens Access Codes and taps "Show my resident pass". The guard taps "Scan a resident pass or worker card", scans the QR code, and sees the resident's name, unit and photo. The pass stops working the moment the resident is deactivated, and "Make a new pass" cancels the old one.
+- **Worker gate card.** An admin opens Workers, picks a worker and taps "Show gate card", then saves it as a picture to send or print. Scanning it does the same as typing the worker's code, so it only works on the worker's days.
+- **Photo check.** An admin adds a photo of each resident (People) and worker (Workers). Only admins and guards can see the photos; the guard compares the photo with the person at the gate.
+
 ## Security built in
 
 - Nobody can sign themselves up. Only the administrator creates accounts, each with a one-time temporary password that must be replaced at first sign-in.

@@ -7,6 +7,7 @@ import { IncomingCall, type GateCall } from "../GateCall";
 import { enablePush, pushEnabled, pushProblem } from "../push";
 import { chime, unlockSound } from "../ring";
 import { ContactList } from "../Contacts";
+import { ResidentPass } from "../Pass";
 
 type UnitWorker = { id: string; full_name: string; days: number[]; active: boolean };
 type TenantData = { unit: Unit | null; visits: Visit[]; passes: Pass[]; vehicles: Vehicle[]; workers: UnitWorker[]; notices: Notice[]; sos: Incident[]; calls: GateCall[] };
@@ -84,7 +85,7 @@ export default function Tenant({ profile, onSignOut, reload }: { profile: Profil
         <>
           {tab !== "account" && <PushCard />}
           {tab === "home" && <Home pending={pending} visits={data.visits} refresh={refresh} goCodes={() => setTab("codes")} />}
-          {tab === "codes" && <Codes passes={data.passes} open={openPasses} workers={data.workers} refresh={refresh} />}
+          {tab === "codes" && <Codes passes={data.passes} open={openPasses} workers={data.workers} refresh={refresh} me={profile.full_name} unit={data.unit?.label} />}
           {tab === "sos" && <Sos sent={data.sos} refresh={refresh} />}
           {tab === "messages" && <Messages notices={data.notices} readAt={readAt} />}
           {tab === "contacts" && <ContactList />}
@@ -215,13 +216,16 @@ export function ExitCode({ visit, onClose }: { visit: Visit; onClose: () => void
   );
 }
 
-function Codes({ passes, open, workers, refresh }: { passes: Pass[]; open: Pass[]; workers: UnitWorker[]; refresh: () => void }) {
+function Codes({ passes, open, workers, refresh, me, unit }: { passes: Pass[]; open: Pass[]; workers: UnitWorker[]; refresh: () => void; me: string; unit?: string }) {
   const [creating, setCreating] = useState(false);
+  const [myPass, setMyPass] = useState(false);
   const [show, setShow] = useState<Pass | null>(null);
   const past = passes.filter((p) => !open.includes(p)).slice(0, 30);
   return (
     <>
       <Btn kind="primary" big className="wide" onClick={() => setCreating(true)}>New access code</Btn>
+      <Btn big className="wide" onClick={() => setMyPass(true)}>Show my resident pass</Btn>
+      {myPass && <ResidentPass name={me} unit={unit} onClose={() => setMyPass(false)} />}
       <section>
         <h2>Active codes</h2>
         {open.length === 0 ? <Empty>No open codes. Create one and send it to your visitor.</Empty> : (

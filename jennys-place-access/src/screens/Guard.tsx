@@ -4,6 +4,7 @@ import { byLabel, fmtDate, fmtTime, minutesAgo, uploadVisitPhotos, useLive } fro
 import { APPROVAL_LABEL, BOOKING_LABEL, Btn, CATEGORY_LABEL, DAY_NAMES, Empty, Field, Sheet, Shell, StatusPill, useToast } from "../ui";
 import { Messages } from "./Tenant";
 import Scanner from "../Scanner";
+import { Face } from "../Pass";
 import { CallFromGate } from "../GateCall";
 
 type CodeInfo = {
@@ -164,7 +165,8 @@ function GateTab({ data, waiting, justDenied, unitLabel, refresh }: {
   data: GateData; waiting: Visit[]; justDenied: Visit[]; unitLabel: (id: string | null) => string; refresh: () => void;
 }) {
   const toast = useToast();
-  const [sheet, setSheet] = useState<null | "vehicle" | "foot" | "leave">(null);
+  const [sheet, setSheet] = useState<null | "vehicle" | "foot" | "leave" | "pass">(null);
+  const [preset, setPreset] = useState("");
   const done = (message: string) => { setSheet(null); toast(message); refresh(); };
 
   return (
@@ -173,6 +175,7 @@ function GateTab({ data, waiting, justDenied, unitLabel, refresh }: {
         <Btn kind="primary" big onClick={() => setSheet("vehicle")}>Vehicle arriving</Btn>
         <Btn kind="primary" big onClick={() => setSheet("foot")}>Arriving on foot</Btn>
         <Btn big onClick={() => setSheet("leave")} className="span2">Leaving: sign out with code</Btn>
+        <Btn big onClick={() => setSheet("pass")} className="span2">Scan a resident pass or worker card</Btn>
       </section>
 
       <section>
@@ -187,7 +190,11 @@ function GateTab({ data, waiting, justDenied, unitLabel, refresh }: {
       </section>
 
       {(sheet === "vehicle" || sheet === "foot") && (
-        <Arrive onFoot={sheet === "foot"} units={data.units} onClose={() => setSheet(null)} onDone={done} />
+        <Arrive onFoot={sheet === "foot"} units={data.units} presetCode={preset} onClose={() => { setSheet(null); setPreset(""); }}
+          onDone={(m) => { setPreset(""); done(m); }} />
+      )}
+      {sheet === "pass" && (
+        <ScanPass onClose={() => setSheet(null)} onDone={done} onVehicle={(code) => { setPreset(code); setSheet("vehicle"); }} />
       )}
       {sheet === "leave" && <Leave onClose={() => setSheet(null)} onDone={done} />}
     </>
@@ -205,14 +212,14 @@ function CodeInput({ value, onChange, label }: { value: string; onChange: (v: st
 }
 
 /** Arrival: licence disc, driver's licence, then the code. On foot it is the code only. */
-function Arrive({ onFoot, units, onClose, onDone }: {
-  onFoot: boolean; units: Unit[]; onClose: () => void; onDone: (message: string) => void;
+function Arrive({ onFoot, units, presetCode = "", onClose, onDone }: {
+  onFoot: boolean; units: Unit[]; presetCode?: string; onClose: () => void; onDone: (message: string) => void;
 }) {
   const toast = useToast();
   const [step, setStep] = useState<"disc" | "licence" | "code" | "nocode">(onFoot ? "code" : "disc");
   const [c, setC] = useState<Capture>(emptyCapture(onFoot));
   const [typing, setTyping] = useState(false);
-  const [code, setCode] = useState("");
+  const [code, setCode] = useState(presetCode); // filled in when a worker's card was scanned
   const [error, setError] = useState<string | null>(null);
   const [found, setFound] = useState<CodeInfo | null>(null);
   const set = (patch: Partial<Capture>) => setC((old) => ({ ...old, ...patch }));
@@ -403,6 +410,85 @@ function NoCode({ units, capture, onBack, onDone }: {
       <Btn kind="primary" big onClick={send}>Ask the tenant</Btn>
       <Btn kind="quiet" onClick={onBack}>Back to code</Btn>
     </>
+  );
+}
+
+type Scanned = {
+  ok: boolean; reason?: string; kind?: "resident" | "worker"; id?: string; name?: string;
+  unit_label?: string | null; worker_kind?: string; code?: string; photo?: string;
+};
+const WORKER_LABEL: Record<string, string> = { domestic: "Domestic worker", garden: "Garden service", maintenance: "Maintenance" };
+
+/** The guard scans a resident's pass or a worker's card and checks the face. */
+function ScanPass({ onClose, onDone, onVehicle }: {
+  onClose: () => void; onDone: (message: string) => void; onVehicle: (code: string) => void;
+}) {
+  const [who, setWho] = useState<Scanned | null>(null);
+  const [state, setState] = useState<CodeInfo | null>(null); // a worker's code, checked like a typed one
+  const [error, setError] = useState<string | null>(null);
+
+  async function scanned(text: string) {
+    setError(null);
+    const res = await call<Scanned>("guard_scan_pass", { p_text: text });
+    if (!res.ok) {
+      return setError(res.reason === "locked" ? codeError({ ok: false, reason: "locked" })
+        : res.reason === "inactive" ? `${res.name ?? "This person"} no longer has access. Do not let them in on this pass.`
+        : "This pass is not valid. It may have been replaced by a new one.");
+    }
+    setWho(res);
+    if (res.kind === "worker") setState(await call<CodeInfo>("guard_lookup_code", { p_code: res.code }));
+  }
+  const again = () => { setWho(null); setState(null); setError(null); };
+
+  return (
+    <Sheet title="Scan a pass" onClose={onClose}>
+      {!who ? (
+        <>
+          {error && <p className="error" role="alert">{error}</p>}
+          <Scanner kind="pass" onResult={(t) => { scanned(t).catch((e) => setError((e as Error).message)); }} />
+        </>
+      ) : (
+        <>
+          <div className="pass-check">
+            <Face path={who.photo!} name={who.name!} />
+            <div className="grow">
+              <strong>{who.name}</strong>
+              <span className="muted">
+                {who.kind === "resident" ? `Resident${who.unit_label ? ` · Unit ${who.unit_label}` : ""}`
+                  : `${WORKER_LABEL[who.worker_kind ?? ""] ?? "Worker"}${who.unit_label ? ` · Unit ${who.unit_label}` : ""}`}
+              </span>
+            </div>
+          </div>
+          <p className="muted">Check that the person in front of you matches the photo.</p>
+          {who.kind === "resident" && (
+            <>
+              <div className="call-state granted" role="status"><span className="call-dot" aria-hidden="true" /><strong>Lives here. Let them in.</strong></div>
+              <Btn kind="primary" big onClick={() => onDone(`${who.name} is a resident${who.unit_label ? ` of unit ${who.unit_label}` : ""}.`)}>Done</Btn>
+            </>
+          )}
+          {who.kind === "worker" && !state && <p className="muted">Checking…</p>}
+          {who.kind === "worker" && state && !state.ok && <p className="error" role="alert">{codeError(state)}</p>}
+          {who.kind === "worker" && state?.ok && state.direction === "out" && (
+            <Btn kind="primary" big onClick={async () => {
+              const res = await call<CodeInfo>("guard_exit_with_code", { p_code: who.code });
+              if (!res.ok) throw new Error(codeError(res));
+              onDone(`${res.name} signed out.`);
+            }}>Sign {who.name} out</Btn>
+          )}
+          {who.kind === "worker" && state?.ok && state.direction !== "out" && (
+            <>
+              <Btn kind="go" big onClick={async () => {
+                const res = await call<CodeInfo>("guard_admit_with_code", { p_code: who.code, p_capture: captureArgs(emptyCapture(true)) });
+                if (!res.ok) throw new Error(codeError(res));
+                onDone(`${res.name} let in${res.unit_label ? ` to unit ${res.unit_label}` : ""}.`);
+              }}>Let in on foot</Btn>
+              <Btn onClick={() => onVehicle(who.code!)}>Arriving in a vehicle</Btn>
+            </>
+          )}
+          <Btn kind="quiet" onClick={again}>Scan another</Btn>
+        </>
+      )}
+    </Sheet>
   );
 }
 

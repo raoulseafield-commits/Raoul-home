@@ -296,6 +296,37 @@ await check("notification subscriptions are private and only the gate can send o
   assert.equal(sql(`select count(*) from push_subscriptions`), "0");
 });
 
+console.log("\nResident passes, worker cards and photos");
+await check("a pass proves a resident; only the gate can scan; a renewed pass kills the old one", async () => {
+  assert.ok((await guard.rpc("my_pass")).error, "guard asking for a resident pass");
+  const pass = (await t1.rpc("my_pass")).data;
+  assert.match(pass, /^JPR\.[0-9a-f]{64}$/);
+  assert.equal((await t1.rpc("my_pass")).data, pass, "the pass stays the same");
+  assert.ok((await t2.rpc("guard_scan_pass", { p_text: pass })).error, "tenant scanning a pass");
+  const seen = (await guard.rpc("guard_scan_pass", { p_text: pass })).data;
+  assert.equal(seen.ok, true);
+  assert.equal(seen.kind, "resident");
+  assert.equal(seen.unit_label, "1");
+  assert.equal((await admin.rpc("guard_scan_pass", { p_text: "JPR." + "0".repeat(64) })).data.reason, "not_found");
+  const fresh = (await t1.rpc("my_pass", { p_renew: true })).data;
+  assert.notEqual(fresh, pass);
+  assert.equal((await admin.rpc("guard_scan_pass", { p_text: pass })).data.ok, false, "old pass after renewing");
+  assert.equal((await guard.rpc("guard_scan_pass", { p_text: fresh })).data.ok, true);
+  for (const c of [t1, guard, admin]) denied(await c.from("resident_passes").select("*"), "reading pass secrets");
+});
+await check("photos: the admin saves them, the gate can look, residents cannot", async () => {
+  const jpg = new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xd9])], { type: "image/jpeg" });
+  const path = "tenant/" + sql(`select id from profiles where role='tenant' limit 1`) + ".jpg";
+  assert.ok((await t1.storage.from("faces").upload(path, jpg, { contentType: "image/jpeg" })).error, "tenant uploading a face");
+  assert.ok((await guard.storage.from("faces").upload(path, jpg, { contentType: "image/jpeg" })).error, "guard uploading a face");
+  assert.equal((await admin.storage.from("faces").upload(path, jpg, { contentType: "image/jpeg", upsert: true })).error, null);
+  assert.equal((await admin.storage.from("faces").upload(path, jpg, { contentType: "image/jpeg", upsert: true })).error, null, "replacing");
+  assert.ok((await guard.storage.from("faces").createSignedUrl(path, 60)).data?.signedUrl, "guard viewing");
+  assert.ok((await t1.storage.from("faces").createSignedUrl(path, 60)).error, "tenant viewing");
+  assert.ok((await client().storage.from("faces").createSignedUrl(path, 60)).error, "outsider viewing");
+  assert.equal((await admin.storage.from("faces").remove([path])).error, null);
+});
+
 console.log("\nContact numbers");
 await check("residents see guard and listed numbers; only the admin changes the list", async () => {
   const add = { p_kind: "maintenance", p_name: "Thabo (plumber)", p_phone: "082 555 0101", p_note: "Weekdays" };
@@ -536,6 +567,20 @@ await check("units and settings: admin only", async () => {
   denied(await t1.from("units").update({ label: "X" }).eq("id", unit("1")).select(), "unit rename");
   denied(await guard.from("settings").select("*"), "settings");
   const t = await t1.from("units").select("label"); assert.deepEqual(t.data.map((u) => u.label), ["1"]);
+});
+
+await check("a worker card stands in for the code; only the admin makes one", async () => {
+  const wid = sql(`select id from workers limit 1`);
+  assert.ok((await t1.rpc("admin_worker_pass", { p_worker_id: wid })).error, "tenant making a card");
+  assert.ok((await guard.rpc("admin_worker_pass", { p_worker_id: wid })).error, "guard making a card");
+  const card = (await admin.rpc("admin_worker_pass", { p_worker_id: wid })).data;
+  assert.match(card, /^JPW\.[0-9a-f]{64}$/);
+  const seen = (await guard.rpc("guard_scan_pass", { p_text: card })).data;
+  assert.equal(seen.kind, "worker");
+  assert.equal(seen.code, sql(`select code from workers where id='${wid}'`));
+  const renewed = (await admin.rpc("admin_worker_pass", { p_worker_id: wid, p_renew: true })).data;
+  assert.equal((await admin.rpc("guard_scan_pass", { p_text: card })).data.ok, false, "old card after renewing");
+  assert.equal((await guard.rpc("guard_scan_pass", { p_text: renewed })).data.ok, true);
 });
 
 console.log("\nDeactivation and purge");

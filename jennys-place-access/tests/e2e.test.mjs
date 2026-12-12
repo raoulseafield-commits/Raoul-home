@@ -219,6 +219,48 @@ await arrive.getByRole("button", { name: "Sign out" }).click();
 await guard.getByText("Thabo Mokoena signed out.").waitFor();
 step("the same code signs the visitor out; a code that never came in is refused");
 
+// ---- resident pass and worker card: the guard scans a QR code and checks the photo
+await nav(tenant, "Access Codes");
+await tenant.getByRole("button", { name: "Show my resident pass" }).click();
+const passQr = `${SHOTS}/06d-resident-pass-qr.png`;
+await tenant.getByRole("img", { name: "Your resident pass" }).screenshot({ path: passQr });
+await shot(tenant, "06d-tenant-resident-pass");
+await tenant.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+
+await nav(admin, "People");
+await admin.locator("main").getByText("Naledi Khumalo", { exact: true }).click();
+await admin.getByLabel("Photo of Naledi Khumalo").setInputFiles(passQr); // any picture will do for the test
+await admin.getByText("Photo saved.").waitFor();
+await admin.getByRole("img", { name: "Photo of Naledi Khumalo" }).waitFor();
+await admin.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+
+await guard.getByRole("button", { name: "Scan a resident pass or worker card" }).click();
+await arrive.getByLabel("Photo of the pass").setInputFiles(passQr);
+await arrive.getByText("Lives here. Let them in.").waitFor();
+await arrive.getByText("Resident · Unit 4").waitFor();
+await arrive.getByRole("img", { name: "Photo of Naledi Khumalo" }).waitFor();
+await shot(guard, "06e-guard-resident-pass");
+await arrive.getByRole("button", { name: "Done" }).click();
+
+await nav(admin, "Workers");
+await admin.locator("main").getByText("Nomsa Zulu", { exact: true }).click();
+await admin.getByRole("button", { name: "Show gate card" }).click();
+const cardQr = `${SHOTS}/06f-worker-card-qr.png`;
+await admin.getByRole("img", { name: "Gate card for Nomsa Zulu" }).screenshot({ path: cardQr });
+await shot(admin, "06f-admin-worker-card");
+await admin.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+
+await guard.getByRole("button", { name: "Scan a resident pass or worker card" }).click();
+await arrive.getByLabel("Photo of the pass").setInputFiles(cardQr);
+await arrive.getByText("Domestic worker · Unit 4").waitFor();
+await arrive.getByRole("button", { name: "Sign Nomsa Zulu out" }).click();
+await guard.getByText("Nomsa Zulu signed out.").waitFor();
+await guard.getByRole("button", { name: "Scan a resident pass or worker card" }).click();
+await arrive.getByLabel("Photo of the pass").setInputFiles(cardQr);
+await arrive.getByRole("button", { name: "Let in on foot" }).click();
+await guard.getByText("Nomsa Zulu let in to unit 4.").waitFor();
+step("guard scans a resident's pass and sees their photo; a worker's card signs her out and back in without a code");
+
 // ---- visitor without a code, approved live by the tenant
 await guard.getByRole("button", { name: "Arriving on foot" }).click();
 await arrive.getByRole("button", { name: "No code: ask the tenant" }).click();
@@ -347,7 +389,7 @@ await admin.getByRole("button", { name: "Mark as seen" }).click();
 await admin.getByRole("button", { name: "Mark as seen" }).waitFor({ state: "detached" });
 await admin.getByText("SOS from unit 4").waitFor();
 await nav(admin, "Visitors");
-await admin.getByText("5 visits").waitFor();
+await admin.getByText("6 visits").waitFor();
 await admin.locator("main").getByText("Thabo Mokoena", { exact: true }).click();
 await admin.getByText("CA123456 · White VOLKSWAGEN POLO").waitFor();
 assert.equal(await admin.locator("dl.facts div", { hasText: "Licence disc" }).locator("dd").innerText(), "Scanned");
@@ -376,7 +418,7 @@ step("deactivating the guard signs him out and blocks sign-in");
 // ---- tenant history + account
 await nav(tenant, "Visitor history");
 await tenant.locator("main").getByText("Courier Guy", { exact: true }).waitFor();
-await tenant.locator("main").getByText("Nomsa Zulu", { exact: true }).waitFor();
+await tenant.locator("main").getByText("Nomsa Zulu", { exact: true }).first().waitFor();
 assert.ok(!(await tenant.locator("main").innerText()).includes("Unknown Salesman"), "tenant must not see other units' visitors");
 await nav(tenant, "Settings");
 await tenant.getByLabel("Number plate").fill("cy 99 zz gp");
