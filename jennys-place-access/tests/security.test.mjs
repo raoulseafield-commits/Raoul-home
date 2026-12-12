@@ -252,6 +252,48 @@ await check("the administrator can still sign someone out without a code, with a
   assert.equal(sql(`select exit_note from visits where id='${data.visit_id}'`), "Resident unreachable");
 });
 
+console.log("\nCalls from the gate and notifications");
+await check("only the gate starts a call; only the visited unit can answer it or use the keypad", async () => {
+  const asked = await guard.rpc("guard_request_entry", { p_unit_id: unit("1"), p_visitor_name: "Plumber Pete", p_purpose: "Geyser", p_capture: foot });
+  assert.equal(asked.error, null);
+  assert.ok((await t1.rpc("guard_start_call", { p_visit_id: asked.data })).error, "tenant starting a call");
+  const started = await guard.rpc("guard_start_call", { p_visit_id: asked.data });
+  assert.equal(started.error, null);
+  assert.equal((await t2.from("gate_calls").select("*")).data.length, 0, "other unit sees the call");
+  assert.equal((await t1.from("gate_calls").select("*").eq("id", started.data)).data[0].status, "ringing");
+  assert.ok((await t2.rpc("tenant_answer_call", { p_call_id: started.data })).error, "other unit answering");
+  assert.ok((await t2.rpc("tenant_call_key", { p_call_id: started.data, p_key: "9" })).error, "other unit keypad");
+  assert.ok((await guard.rpc("tenant_call_key", { p_call_id: started.data, p_key: "9" })).error, "guard pressing 9");
+  assert.equal((await t1.rpc("tenant_answer_call", { p_call_id: started.data })).error, null);
+  assert.equal((await t1.rpc("tenant_call_key", { p_call_id: started.data, p_key: "5" })).data, "ignored");
+  assert.equal(sql(`select status from visits where id='${asked.data}'`), "pending");
+  assert.equal((await t1.rpc("tenant_call_key", { p_call_id: started.data, p_key: "0" })).data, "refused");
+  assert.equal(sql(`select status||'/'||approval from visits where id='${asked.data}'`), "denied/tenant_app");
+  assert.equal(sql(`select status from gate_calls where id='${started.data}'`), "refused");
+  assert.ok((await t1.rpc("tenant_call_key", { p_call_id: started.data, p_key: "9" })).error, "second answer");
+  assert.ok((await guard.rpc("guard_start_call", { p_visit_id: asked.data })).error, "calling about a settled visit");
+});
+await check("notification subscriptions are private and only the gate can send one", async () => {
+  const sub = { p_endpoint: "https://push.example.test/abc", p_p256dh: "BKey", p_auth: "secret" };
+  assert.equal((await t1.rpc("save_push_subscription", sub)).error, null);
+  denied(await t1.from("push_subscriptions").select("*"), "own subscriptions");
+  denied(await guard.from("push_subscriptions").select("*"), "guard reading subscriptions");
+  assert.ok((await client().rpc("save_push_subscription", sub)).error, "signed out");
+  assert.ok((await t1.rpc("save_push_subscription", { ...sub, p_endpoint: "http://insecure.test/x" })).error, "insecure endpoint");
+  assert.ok((await t1.functions.invoke("notify", { body: { visit_id: visit1 } })).error, "tenant sending a notification");
+  assert.ok((await client().functions.invoke("notify", { body: { visit_id: visit1 } })).error, "outsider sending a notification");
+  assert.equal((await guard.functions.invoke("notify", { body: { visit_id: visit1 } })).data.sent, 0); // not waiting
+  const key = await t1.functions.invoke("notify", { body: { kind: "key" } });
+  assert.match(key.data.key, /^B[\w-]{86}$/, "public key for a signed-in resident");
+  assert.equal((await t2.functions.invoke("notify", { body: { kind: "key" } })).data.key, key.data.key, "one key for everyone");
+  assert.ok((await client().functions.invoke("notify", { body: { kind: "key" } })).error, "outsider asking for the key");
+  for (const c of [t1, guard, admin]) denied(await c.from("push_keys").select("*"), "reading the signing key");
+  assert.equal((await t2.rpc("remove_push_subscription", { p_endpoint: sub.p_endpoint })).error, null);
+  assert.equal(sql(`select count(*) from push_subscriptions`), "1"); // someone else cannot remove it
+  assert.equal((await t1.rpc("remove_push_subscription", { p_endpoint: sub.p_endpoint })).error, null);
+  assert.equal(sql(`select count(*) from push_subscriptions`), "0");
+});
+
 console.log("\nBookings, SOS and messages");
 const dow = new Date(new Date().toLocaleString("en-US", { timeZone: "Africa/Johannesburg" })).getDay() || 7;
 const exitCode = (c, code, visit) => c.rpc("guard_exit_with_code", visit ? { p_code: code, p_visit_id: visit } : { p_code: code });

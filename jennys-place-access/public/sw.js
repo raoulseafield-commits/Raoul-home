@@ -29,3 +29,24 @@ self.addEventListener("fetch", (e) => {
     })));
   }
 });
+
+// A notification from the gate: a visitor is waiting, or the gate is calling.
+self.addEventListener("push", (e) => {
+  let d = {};
+  try { d = e.data.json(); } catch { /* empty or unreadable message */ }
+  e.waitUntil(self.registration.showNotification(d.title || "Jenny's Place", {
+    body: d.body || "", tag: d.tag || "gate", renotify: true, requireInteraction: true,
+    icon: "/icon-192.png", badge: "/icon-192.png",
+    vibrate: d.kind === "call" ? [400, 200, 400, 200, 400, 200, 400] : [300, 150, 300],
+  }));
+});
+// Tapping it opens the app on the Gate screen.
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((open) => {
+    for (const c of open) {
+      if ("focus" in c) { c.postMessage({ go: "home" }); return c.focus(); }
+    }
+    return self.clients.openWindow("/?tab=home");
+  }));
+});

@@ -3,14 +3,16 @@ import { call, friendly, supabase, type Incident, type Notice, type Pass, type P
 import { fmtDate, fmtDateTime, fmtTime, minutesAgo, saDate, useLive } from "../lib";
 import { APPROVAL_LABEL, Avatar, BOOKING_LABEL, Btn, CATEGORY_LABEL, DAY_NAMES, Empty, Field, Sheet, Shell, StatusPill, useToast } from "../ui";
 import { PasswordForm } from "./ChangePassword";
+import { IncomingCall, type GateCall } from "../GateCall";
+import { enablePush, needsHomeScreen, pushEnabled, pushSupported } from "../push";
 
 type UnitWorker = { id: string; full_name: string; days: number[]; active: boolean };
-type TenantData = { unit: Unit | null; visits: Visit[]; passes: Pass[]; vehicles: Vehicle[]; workers: UnitWorker[]; notices: Notice[]; sos: Incident[] };
+type TenantData = { unit: Unit | null; visits: Visit[]; passes: Pass[]; vehicles: Vehicle[]; workers: UnitWorker[]; notices: Notice[]; sos: Incident[]; calls: GateCall[] };
 
 export default function Tenant({ profile, onSignOut, reload }: { profile: Profile; onSignOut: () => void; reload: () => void }) {
-  const [tab, setTab] = useState("codes");
+  const [tab, setTab] = useState(() => (new URLSearchParams(location.search).get("tab") === "home" ? "home" : "codes"));
   const { data, refresh } = useLive<TenantData>(async () => {
-    const [unit, visits, passes, vehicles, workers, notices, sos] = await Promise.all([
+    const [unit, visits, passes, vehicles, workers, notices, sos, calls] = await Promise.all([
       supabase.from("units").select("*").maybeSingle(),
       supabase.from("visits").select("*").order("created_at", { ascending: false }).limit(200),
       supabase.from("passes").select("*").order("created_at", { ascending: false }).limit(100),
@@ -18,11 +20,12 @@ export default function Tenant({ profile, onSignOut, reload }: { profile: Profil
       supabase.rpc("my_unit_workers"),
       supabase.from("notices").select("*").order("created_at", { ascending: false }).limit(50),
       supabase.from("incidents").select("*").eq("kind", "sos").order("created_at", { ascending: false }).limit(5),
+      supabase.from("gate_calls").select("*").in("status", ["ringing", "answered"]).order("created_at", { ascending: false }).limit(5),
     ]);
-    const failed = [unit, visits, passes, vehicles, workers, notices, sos].find((r) => r.error);
+    const failed = [unit, visits, passes, vehicles, workers, notices, sos, calls].find((r) => r.error);
     if (failed?.error) throw new Error(failed.error.message);
-    return { unit: unit.data as Unit | null, visits: visits.data as Visit[], passes: passes.data as Pass[], vehicles: vehicles.data as Vehicle[], workers: workers.data as UnitWorker[], notices: notices.data as Notice[], sos: sos.data as Incident[] };
-  }, ["visits", "passes", "notices", "incidents"]);
+    return { unit: unit.data as Unit | null, visits: visits.data as Visit[], passes: passes.data as Pass[], vehicles: vehicles.data as Vehicle[], workers: workers.data as UnitWorker[], notices: notices.data as Notice[], sos: sos.data as Incident[], calls: calls.data as GateCall[] };
+  }, ["visits", "passes", "notices", "incidents", "gate_calls"]);
 
   const pending = (data?.visits ?? []).filter((v) => v.status === "pending");
   const today = saDate();
@@ -37,6 +40,18 @@ export default function Tenant({ profile, onSignOut, reload }: { profile: Profil
     const timer = setTimeout(() => { localStorage.setItem("jp-messages-read", newest); setReadAt(newest); }, 2500);
     return () => clearTimeout(timer);
   }, [tab, newest, readAt]);
+
+  // a call from the gate: still ringing (and recent), or one this person answered
+  const [dismissed, setDismissed] = useState<string[]>([]);
+  const gateCall = (data?.calls ?? []).find((c) => !dismissed.includes(c.id) && (
+    c.status === "ringing" ? Date.now() - new Date(c.created_at).getTime() < 60000 : c.answered_by === profile.id));
+
+  // a tapped notification brings the Gate screen forward
+  useEffect(() => {
+    const onMessage = (e: MessageEvent) => { if (e.data?.go === "home") setTab("home"); };
+    navigator.serviceWorker?.addEventListener("message", onMessage);
+    return () => navigator.serviceWorker?.removeEventListener("message", onMessage);
+  }, []);
 
   // buzz when someone new arrives at the gate
   const known = useRef<Set<string> | null>(null);
@@ -70,6 +85,10 @@ export default function Tenant({ profile, onSignOut, reload }: { profile: Profil
           {tab === "account" && <Account profile={profile} unit={data.unit?.label} vehicles={data.vehicles} refresh={refresh} reload={reload} />}
         </>
       )}
+      {gateCall && (
+        <IncomingCall gateCall={gateCall} me={profile.id} visit={data?.visits.find((v) => v.id === gateCall.visit_id)}
+          onDone={() => { setDismissed((d) => [...d, gateCall.id]); setTab("home"); refresh(); }} />
+      )}
     </Shell>
   );
 }
@@ -99,9 +118,10 @@ function Home({ pending, visits, refresh, goCodes }: { pending: Visit[]; visits:
       {pending.length === 0 && (
         <section className="card calm">
           <h2>Nobody is waiting at the gate</h2>
-          <p className="muted">When a visitor arrives without a code, the request appears here. Keep the app open if you are expecting someone, or send them a code first.</p>
+          <p className="muted">When a visitor arrives without a code, the request appears here and the guard can call you in the app.</p>
         </section>
       )}
+      <PushCard />
       <Btn kind="primary" big className="wide" onClick={goCodes}>Create an access code</Btn>
       <section>
         <h2>Your visitors on site</h2>
@@ -122,6 +142,29 @@ function Home({ pending, visits, refresh, goCodes }: { pending: Visit[]; visits:
       </section>
       {leaving && <ExitCode visit={leaving} onClose={() => setLeaving(null)} />}
     </>
+  );
+}
+
+/** Asks once for notifications, so the gate can reach the resident when the app is closed. */
+export function PushCard({ always }: { always?: boolean }) {
+  const [on, setOn] = useState<boolean | null>(null);
+  const toast = useToast();
+  useEffect(() => { pushEnabled().then(setOn, () => setOn(false)); }, []);
+  if (on === null || (on && !always)) return null;
+  if (on) return <section className="card"><h2>Notifications are on</h2><p className="muted">This phone is told when a visitor is at the gate or the guard calls.</p></section>;
+  const iphone = needsHomeScreen();
+  return (
+    <section className="card">
+      <h2>Get told when someone is at the gate</h2>
+      <p className="muted">
+        {iphone ? "On an iPhone, first add this app to your Home Screen (Share, then Add to Home Screen) and open it from there. Then turn notifications on here."
+          : pushSupported() ? "Turn on notifications so this phone alerts you when a visitor arrives without a code or the guard calls, even with the app closed."
+          : "This phone or browser cannot show notifications. Keep the app open when you expect someone."}
+      </p>
+      {!iphone && pushSupported() && (
+        <Btn kind="primary" onClick={async () => { await enablePush(); setOn(true); toast("Notifications are on."); }}>Turn on notifications</Btn>
+      )}
+    </section>
   );
 }
 
@@ -491,6 +534,7 @@ export function Account({ profile, unit, vehicles, refresh, reload }: {
           <span className="muted">{[unit && `Unit ${unit}`, profile.phone, profile.username].filter(Boolean).join(" · ")}</span>
         </div>
       </section>
+      {vehicles && <PushCard always />}
       {vehicles && (
         <section className="card">
           <h2>Your vehicles</h2>

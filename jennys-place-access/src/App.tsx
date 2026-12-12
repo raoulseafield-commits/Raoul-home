@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { disablePush } from "./push";
 import type { Session } from "@supabase/supabase-js";
 import { supabase, type Profile } from "./supabase";
 import { useIdleSignOut } from "./lib";
@@ -41,6 +42,7 @@ export default function App() {
 
   const signOut = useCallback(async (why?: string) => {
     if (why) setNotice(why);
+    await disablePush().catch(() => {}); // no gate alerts on a phone nobody is signed in on
     await supabase.auth.signOut();
   }, []);
 

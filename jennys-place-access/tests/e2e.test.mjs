@@ -240,6 +240,31 @@ await guard.getByRole("button", { name: "Let in" }).click();
 await guard.getByText("No visitors waiting.").waitFor();
 step("visitor without a code: request reaches the tenant live, approval reaches the guard live");
 
+// ---- the guard calls the unit in the app; the resident answers and presses 9
+await guard.getByRole("button", { name: "Arriving on foot" }).click();
+await arrive.getByRole("button", { name: "No code: ask the tenant" }).click();
+await arrive.getByLabel("Unit being visited").selectOption({ label: "Unit 4" });
+await arrive.getByLabel("Visitor's name").fill("Plumber Pete");
+await arrive.getByRole("button", { name: "Ask the tenant" }).click();
+await guard.getByRole("button", { name: "Call in the app" }).click();
+await arrive.getByText("Ringing the residents of unit 4").waitFor();
+const ringing = tenant.getByRole("dialog", { name: "The gate is calling" });
+await ringing.getByRole("heading", { name: "Plumber Pete" }).waitFor({ timeout: 10000 });
+await shot(tenant, "09d-tenant-incoming-call");
+await ringing.getByRole("button", { name: "Answer and talk to the guard" }).click();
+await ringing.getByText("You can talk now.").waitFor({ timeout: 20000 });
+await arrive.getByText("You can talk now.").waitFor({ timeout: 20000 });
+await shot(guard, "09e-guard-on-call");
+await ringing.getByRole("button", { name: "5", exact: true }).click();
+await ringing.getByText("Press 9 to let them in, or 0 to refuse.").waitFor();
+await ringing.getByRole("button", { name: "9, let them in" }).click();
+await tenant.getByText("The gate has been told to let them in.").waitFor();
+await arrive.getByText("The resident pressed 9: let the visitor in.").waitFor({ timeout: 10000 });
+await arrive.getByRole("button", { name: "Close", exact: true }).last().click();
+await guard.getByRole("button", { name: "Let in" }).click();
+await guard.getByText("No visitors waiting.").waitFor();
+step("guard calls the unit in the app: the resident answers, they can talk, and pressing 9 lets the visitor in");
+
 // ---- refusal by phone, sign-out without a code, panic
 await guard.getByRole("button", { name: "Arriving on foot" }).click();
 await arrive.getByRole("button", { name: "No code: ask the tenant" }).click();
@@ -322,7 +347,7 @@ await admin.getByRole("button", { name: "Mark as seen" }).click();
 await admin.getByRole("button", { name: "Mark as seen" }).waitFor({ state: "detached" });
 await admin.getByText("SOS from unit 4").waitFor();
 await nav(admin, "Visitors");
-await admin.getByText("4 visits").waitFor();
+await admin.getByText("5 visits").waitFor();
 await admin.locator("main").getByText("Thabo Mokoena", { exact: true }).click();
 await admin.getByText("CA123456 · White VOLKSWAGEN POLO").waitFor();
 assert.equal(await admin.locator("dl.facts div", { hasText: "Licence disc" }).locator("dd").innerText(), "Scanned");

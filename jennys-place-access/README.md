@@ -20,6 +20,9 @@ A web app (installable on any phone) for the gate at Jenny's Place.
 
 - **Access Codes**: once-off (one visitor, one visit), group (one code for up to 50 guests, each still scanned at the gate) and regular (a standing code for set weekdays, up to a year). Every code is used on the way in and again on the way out.
 - **Gate**: answer a visitor who arrived without a code, and give a visitor who lost their code a new one to leave with.
+- **Notifications**: when the guard logs a visitor without a code, every resident of that unit who turned notifications on gets one on their phone (Gate or More, "Turn on notifications"). On an iPhone the app must first be added to the Home Screen.
+- **Calls from the gate**: the guard taps "Call in the app". Every resident of the unit with the app open sees the call, can talk to the guard, and presses **9** to let the visitor in or **0** to refuse. The guard also has an ordinary phone link for each resident's number.
+- **More than one resident per unit**: add each person under People with the same unit. Each has their own sign-in and can make codes, answer the gate and take calls.
 - **SOS**: alerts the guard and the administrator with the resident's unit and phone number; the guard answers it.
 - **Messages**: notices posted by the administrator.
 - **More**: visitor history, vehicles, details and password.
@@ -37,6 +40,7 @@ The administrator keeps a **banned list** of number plates and ID numbers (More,
 - All changes to gate data go through checked database functions; the apps cannot write to the tables directly.
 - Visitor codes are single-use, date-limited, and code entry locks after 8 wrong attempts in 10 minutes.
 - ID numbers, licence numbers and photos are stored apart from the visitor log. Only the administrator can open them, and every look is recorded.
+- Notifications are encrypted for each phone (Web Push). The signing key is made by the server on first use and kept in a table nothing but the server can read. Voice calls go phone to phone (WebRTC) with no relay server, so on some mobile networks the voice may not connect; the keypad still works.
 - Append-only audit log of every gate action and account change. It cannot be edited or deleted, even with the service key.
 - Deactivating an account cuts its access immediately.
 - POPIA: ID details and photos are deleted after 30 days and the visitor log after 365 days by default (the admin can change both).

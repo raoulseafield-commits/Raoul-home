@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { call, supabase, type Incident, type Notice, type Profile, type Unit, type Vehicle, type Visit } from "../supabase";
+import { call, invoke, supabase, type Incident, type Notice, type Profile, type Unit, type Vehicle, type Visit } from "../supabase";
 import { byLabel, fmtDate, fmtTime, minutesAgo, uploadVisitPhotos, useLive } from "../lib";
 import { APPROVAL_LABEL, BOOKING_LABEL, Btn, CATEGORY_LABEL, DAY_NAMES, Empty, Field, Sheet, Shell, StatusPill, useToast } from "../ui";
 import { Messages } from "./Tenant";
 import Scanner from "../Scanner";
+import { CallFromGate } from "../GateCall";
 
 type CodeInfo = {
   ok: boolean; reason?: string; direction?: "in" | "out"; kind?: "pass" | "worker"; category?: string;
@@ -374,6 +375,7 @@ function NoCode({ units, capture, onBack, onDone }: {
     const visitId = await call<string>("guard_request_entry", {
       p_unit_id: unitId, p_visitor_name: name, p_purpose: purpose, p_capture: captureArgs({ ...capture, phone }),
     });
+    invoke("notify", { visit_id: visitId }).catch(() => {}); // alert the residents' phones
     try { await uploadVisitPhotos(visitId, capture.licencePhoto, null); } catch (e) { toast((e as Error).message, "error"); }
     onDone(name.trim());
   }
@@ -478,11 +480,13 @@ function WaitingCard({ visit, unit, tenants, refresh }: {
         <StatusPill status={visit.status} />
       </div>
 
+      {/* stays mounted so the guard still sees how the call ended once the visit is answered */}
+      <CallFromGate visit={visit} unit={unit} canCall={visit.status === "pending" && tenants.length > 0} />
       {visit.status === "pending" && (
         <>
           <p className="muted">
             {tenants.length === 0 ? "No tenant is registered on the app for this unit. Phone or walk to the unit."
-              : "The tenant has been asked in the app. If there is no answer, phone:"}
+              : "The residents have been notified. Call them in the app, or phone if there is no answer:"}
           </p>
           <div className="call-row">
             {tenants.filter((t) => t.phone).map((t) => (
