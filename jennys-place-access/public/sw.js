@@ -47,7 +47,7 @@ self.addEventListener("push", (e) => {
       body: d.body || "", tag: call || over ? "gate-call" : d.tag || "gate",
       renotify: !over, silent: over, requireInteraction: !over,
       icon: "/icon-192.png", badge: "/icon-192.png",
-      vibrate: over ? [] : call ? [900, 300, 900, 300, 900, 300, 900] : [300, 150, 300],
+      vibrate: over ? [] : call ? [1000, 300, 1000, 300, 1000, 300, 1000] : [600, 200, 600, 200, 600],
       actions: call ? [{ action: "answer", title: "Answer" }] : [],
     });
   };

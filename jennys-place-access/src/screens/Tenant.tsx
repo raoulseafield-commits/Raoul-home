@@ -60,7 +60,7 @@ export default function Tenant({ profile, onSignOut, reload }: { profile: Profil
   const known = useRef<Set<string> | null>(null);
   useEffect(() => {
     if (!data) return;
-    if (known.current && pending.some((v) => !known.current!.has(v.id))) { chime(); navigator.vibrate?.([300, 150, 300]); }
+    if (known.current && pending.some((v) => !known.current!.has(v.id))) { chime(); navigator.vibrate?.([500, 200, 500, 200, 500]); }
     known.current = new Set(pending.map((v) => v.id));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data]);
