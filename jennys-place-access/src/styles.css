@@ -452,3 +452,6 @@ figcaption { font-size: 0.84rem; color: var(--muted); margin-top: 4px; }
 .push-off { border-color: var(--wait); border-left: 4px solid var(--wait); }
 .push-off h2 { color: var(--wait); }
 .warn { color: var(--wait); font-weight: 560; }
+
+/* Numbered steps, e.g. adding the app to an iPhone's home screen. */
+.steps { margin: 0; padding-left: 1.3em; display: grid; gap: 8px; }

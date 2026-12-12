@@ -3,6 +3,7 @@ import { disablePush } from "./push";
 import type { Session } from "@supabase/supabase-js";
 import { supabase, type Profile } from "./supabase";
 import { useIdleSignOut } from "./lib";
+import { InstallOffer } from "./Install";
 import Login from "./screens/Login";
 import ChangePassword from "./screens/ChangePassword";
 import Guard from "./screens/Guard";
@@ -56,7 +57,8 @@ export default function App() {
 function SignedIn({ profile, signOut, reload }: { profile: Profile; signOut: (why?: string) => void; reload: () => void }) {
   useIdleSignOut(IDLE_MINUTES[profile.role], () => signOut("You were signed out because the app was not used for a while."));
   const out = () => signOut();
-  if (profile.role === "guard") return <Guard profile={profile} onSignOut={out} />;
-  if (profile.role === "tenant") return <Tenant profile={profile} onSignOut={out} reload={reload} />;
-  return <Admin profile={profile} onSignOut={out} reload={reload} />;
+  const screen = profile.role === "guard" ? <Guard profile={profile} onSignOut={out} />
+    : profile.role === "tenant" ? <Tenant profile={profile} onSignOut={out} reload={reload} />
+    : <Admin profile={profile} onSignOut={out} reload={reload} />;
+  return <>{screen}<InstallOffer /></>;
 }
