@@ -7,6 +7,22 @@ export const pushSupported = () => "serviceWorker" in navigator && "PushManager"
 export const needsHomeScreen = () =>
   /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.matchMedia("(display-mode: standalone)").matches;
 
+// Some phones only take the key as raw bytes.
+function bytes(key: string): Uint8Array<ArrayBuffer> {
+  const raw = atob(key.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(key.length / 4) * 4, "="));
+  const out = new Uint8Array(new ArrayBuffer(raw.length));
+  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+  return out;
+}
+
+/** Why notifications are off on this phone, so the app can say what to do. */
+export function pushProblem(): "home-screen" | "unsupported" | "blocked" | null {
+  if (needsHomeScreen()) return "home-screen";
+  if (!pushSupported()) return "unsupported";
+  if (Notification.permission === "denied") return "blocked";
+  return null;
+}
+
 async function registration(): Promise<ServiceWorkerRegistration> {
   const ready = await Promise.race([
     navigator.serviceWorker.ready,
@@ -32,7 +48,7 @@ export async function enablePush(): Promise<void> {
   const { key } = await invoke<{ key: string }>("notify", { kind: "key" });
   const old = await reg.pushManager.getSubscription();
   if (old) await old.unsubscribe().catch(() => {});
-  const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+  const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(key) });
   const json = sub.toJSON();
   await call("save_push_subscription", { p_endpoint: json.endpoint, p_p256dh: json.keys?.p256dh, p_auth: json.keys?.auth });
 }

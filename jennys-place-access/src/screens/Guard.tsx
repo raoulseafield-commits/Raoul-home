@@ -375,7 +375,9 @@ function NoCode({ units, capture, onBack, onDone }: {
     const visitId = await call<string>("guard_request_entry", {
       p_unit_id: unitId, p_visitor_name: name, p_purpose: purpose, p_capture: captureArgs({ ...capture, phone }),
     });
-    invoke("notify", { visit_id: visitId }).catch(() => {}); // alert the residents' phones
+    // alert the residents' phones, and say so if none of them can be reached
+    invoke<{ devices?: number }>("notify", { visit_id: visitId })
+      .then((r) => { if (!r.devices) toast("No phone in this unit has notifications on. Call or phone the resident.", "error"); }, () => {});
     try { await uploadVisitPhotos(visitId, capture.licencePhoto, null); } catch (e) { toast((e as Error).message, "error"); }
     onDone(name.trim());
   }

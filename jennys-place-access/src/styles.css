@@ -447,3 +447,8 @@ figcaption { font-size: 0.84rem; color: var(--muted); margin-top: 4px; }
 .incoming-hint { color: #ffd7a8; font-weight: 560; }
 .incoming-foot { display: flex; justify-content: center; gap: 10px; margin-top: 6px; }
 .incoming-quiet { min-height: 44px; padding: 8px 18px; border-radius: 10px; border: 1px solid rgba(185, 211, 236, 0.28); background: transparent; color: #fff; font-weight: 560; cursor: pointer; }
+
+/* Notifications are off: the resident must not miss this. */
+.push-off { border-color: var(--wait); border-left: 4px solid var(--wait); }
+.push-off h2 { color: var(--wait); }
+.warn { color: var(--wait); font-weight: 560; }

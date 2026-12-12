@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { call, invoke, supabase, type Visit } from "./supabase";
 import { Btn, Sheet, useToast } from "./ui";
+import { ring } from "./ring";
 
 export type GateCall = {
   id: string; visit_id: string; unit_id: string; guard_id: string;
@@ -148,6 +149,7 @@ function useCall(id: string | null): GateCall | null {
 export function CallFromGate({ visit, unit, canCall }: { visit: Visit; unit: string; canCall: boolean }) {
   const [id, setId] = useState<string | null>(null);
   const row = useCall(id);
+  const [reach, setReach] = useState<number | null>(null);
   const status = row?.status ?? "ringing";
   const live = !!id && (status === "ringing" || status === "answered");
   const voice = useVoice(id && status === "answered" ? id : null, "gate");
@@ -162,7 +164,9 @@ export function CallFromGate({ visit, unit, canCall }: { visit: Visit; unit: str
   async function start() {
     const callId = await call<string>("guard_start_call", { p_visit_id: visit.id });
     setId(callId);
-    invoke("notify", { visit_id: visit.id, kind: "call" }).catch(() => {});
+    setReach(null);
+    invoke<{ devices?: number }>("notify", { visit_id: visit.id, kind: "call" })
+      .then((r) => setReach(r.devices ?? 0), () => {});
   }
   async function close() {
     if (id && live) await call("end_gate_call", { p_call_id: id }).catch(() => {});
@@ -186,6 +190,9 @@ export function CallFromGate({ visit, unit, canCall }: { visit: Visit; unit: str
             <strong>{text[status]}</strong>
           </div>
           <p className="muted">About {visit.visitor_name}. The resident taps Grant access or Deny.</p>
+          {status === "ringing" && reach === 0 && (
+            <p className="warn" role="alert">No phone in this unit has notifications turned on, so this only rings if a resident has the app open. Phone them if there is no answer.</p>
+          )}
           {status === "answered" && (
             <>
               <p className="muted">{voice.micOk ? VOICE_TEXT[voice.state] : "The microphone is blocked, so the resident cannot hear you. They can still grant or deny access."}</p>
@@ -214,10 +221,7 @@ export function IncomingCall({ gateCall, visit, me, onDone }: {
   // ring until answered
   useEffect(() => {
     if (gateCall.status !== "ringing") return;
-    const buzz = () => navigator.vibrate?.([500, 250, 500]);
-    buzz();
-    const timer = setInterval(buzz, 2000);
-    return () => { clearInterval(timer); navigator.vibrate?.(0); };
+    return ring();
   }, [gateCall.status]);
 
   async function decide(grant: boolean) {

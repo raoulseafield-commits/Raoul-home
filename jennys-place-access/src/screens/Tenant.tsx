@@ -4,7 +4,8 @@ import { fmtDate, fmtDateTime, fmtTime, minutesAgo, saDate, useLive } from "../l
 import { APPROVAL_LABEL, Avatar, BOOKING_LABEL, Btn, CATEGORY_LABEL, DAY_NAMES, Empty, Field, Sheet, Shell, StatusPill, useToast } from "../ui";
 import { PasswordForm } from "./ChangePassword";
 import { IncomingCall, type GateCall } from "../GateCall";
-import { enablePush, needsHomeScreen, pushEnabled, pushSupported } from "../push";
+import { enablePush, pushEnabled, pushProblem } from "../push";
+import { chime, unlockSound } from "../ring";
 
 type UnitWorker = { id: string; full_name: string; days: number[]; active: boolean };
 type TenantData = { unit: Unit | null; visits: Visit[]; passes: Pass[]; vehicles: Vehicle[]; workers: UnitWorker[]; notices: Notice[]; sos: Incident[]; calls: GateCall[] };
@@ -53,11 +54,13 @@ export default function Tenant({ profile, onSignOut, reload }: { profile: Profil
     return () => navigator.serviceWorker?.removeEventListener("message", onMessage);
   }, []);
 
-  // buzz when someone new arrives at the gate
+  useEffect(unlockSound, []);
+
+  // chime and buzz when someone new arrives at the gate
   const known = useRef<Set<string> | null>(null);
   useEffect(() => {
     if (!data) return;
-    if (known.current && pending.some((v) => !known.current!.has(v.id))) navigator.vibrate?.([300, 150, 300]);
+    if (known.current && pending.some((v) => !known.current!.has(v.id))) { chime(); navigator.vibrate?.([300, 150, 300]); }
     known.current = new Set(pending.map((v) => v.id));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data]);
@@ -77,6 +80,7 @@ export default function Tenant({ profile, onSignOut, reload }: { profile: Profil
     >
       {!data ? <Empty>Loading…</Empty> : (
         <>
+          {tab !== "account" && <PushCard />}
           {tab === "home" && <Home pending={pending} visits={data.visits} refresh={refresh} goCodes={() => setTab("codes")} />}
           {tab === "codes" && <Codes passes={data.passes} open={openPasses} workers={data.workers} refresh={refresh} />}
           {tab === "sos" && <Sos sent={data.sos} refresh={refresh} />}
@@ -121,7 +125,6 @@ function Home({ pending, visits, refresh, goCodes }: { pending: Visit[]; visits:
           <p className="muted">When a visitor arrives without a code, the request appears here and the guard can call you in the app.</p>
         </section>
       )}
-      <PushCard />
       <Btn kind="primary" big className="wide" onClick={goCodes}>Create an access code</Btn>
       <section>
         <h2>Your visitors on site</h2>
@@ -146,23 +149,32 @@ function Home({ pending, visits, refresh, goCodes }: { pending: Visit[]; visits:
 }
 
 /** Asks once for notifications, so the gate can reach the resident when the app is closed. */
+/** Says plainly when this phone will not be told about the gate, and how to fix it. */
 export function PushCard({ always }: { always?: boolean }) {
   const [on, setOn] = useState<boolean | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const toast = useToast();
   useEffect(() => { pushEnabled().then(setOn, () => setOn(false)); }, []);
   if (on === null || (on && !always)) return null;
   if (on) return <section className="card"><h2>Notifications are on</h2><p className="muted">This phone is told when a visitor is at the gate or the guard calls.</p></section>;
-  const iphone = needsHomeScreen();
+  const problem = pushProblem();
+  const how = {
+    "home-screen": "On an iPhone: tap Share, then Add to Home Screen, and open Jenny's Place from the new icon. Then turn notifications on here.",
+    unsupported: "This phone or browser cannot show notifications. Open the app in Chrome (Android) or add it to the Home Screen (iPhone), or keep it open when you expect someone.",
+    blocked: "Notifications are blocked for this app. Allow them in the phone's settings for this site, then come back and turn them on.",
+  };
   return (
-    <section className="card">
-      <h2>Get told when someone is at the gate</h2>
-      <p className="muted">
-        {iphone ? "On an iPhone, first add this app to your Home Screen (Share, then Add to Home Screen) and open it from there. Then turn notifications on here."
-          : pushSupported() ? "Turn on notifications so this phone alerts you when a visitor arrives without a code or the guard calls, even with the app closed."
-          : "This phone or browser cannot show notifications. Keep the app open when you expect someone."}
-      </p>
-      {!iphone && pushSupported() && (
-        <Btn kind="primary" onClick={async () => { await enablePush(); setOn(true); toast("Notifications are on."); }}>Turn on notifications</Btn>
+    <section className="card push-off" role="region" aria-label="Notifications are off">
+      <h2>Notifications are off on this phone</h2>
+      <p>You will not be told when a visitor is at the gate or the guard calls unless this app is open.</p>
+      {problem && <p className="muted">{how[problem]}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
+      {!problem && (
+        <Btn kind="primary" big onClick={async () => {
+          setError(null);
+          try { await enablePush(); setOn(true); toast("Notifications are on."); }
+          catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+        }}>Turn on notifications</Btn>
       )}
     </section>
   );
