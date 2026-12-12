@@ -75,8 +75,8 @@ function modPow(base: bigint, exp: bigint, mod: bigint): bigint {
 }
 
 function unwrap(block: Uint8Array, key: { n: bigint; e: bigint }): number[] {
-  let h = modPow(toBig(block), key.e, key.n).toString(16);
-  if (h.length % 2) h = "0" + h;
+  // Keep leading zero bytes so every block stays its full length.
+  const h = modPow(toBig(block), key.e, key.n).toString(16).padStart(block.length * 2, "0");
   const out: number[] = [];
   for (let i = 0; i < h.length; i += 2) out.push(parseInt(h.slice(i, i + 2), 16));
   return out;
@@ -130,7 +130,7 @@ export function readFields(data: number[]): Licence | null {
 // ---------------------------------------------------------------- camera reading
 
 export type Barcode = { text: string; bytes: Uint8Array };
-type Reader = (input: ImageData | Blob) => Promise<Barcode[]>;
+type Reader = (input: ImageData | Blob, attempt?: number) => Promise<Barcode[]>;
 let reader: Promise<Reader> | null = null;
 
 /** Loads the barcode reader the first time a scan is started. */
@@ -143,9 +143,12 @@ export function loadReader(): Promise<Reader> {
     zxing.prepareZXingModule({
       overrides: { locateFile: (path: string, prefix: string) => (path.endsWith(".wasm") ? wasm.default : prefix + path) },
     });
-    return async (input) => {
+    return async (input, attempt = 0) => {
+      // Alternate between two ways of separating black from white: one copes
+      // with shadows, the other with glare on a laminated card.
       const found = await zxing.readBarcodes(input, {
         formats: ["PDF417"], tryHarder: true, tryRotate: true, tryInvert: false, maxNumberOfSymbols: 1,
+        binarizer: attempt % 2 ? "GlobalHistogram" : "LocalAverage",
       });
       return found.filter((r) => r.isValid).map((r) => ({ text: r.text, bytes: r.bytes }));
     };

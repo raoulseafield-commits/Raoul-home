@@ -7,7 +7,11 @@ type Props =
 
 const AIM = {
   disc: "Hold the phone over the barcode on the licence disc in the windscreen.",
-  licence: "Hold the phone over the barcode on the back of the driver's licence card.",
+  licence: "Hold the barcode on the back of the card inside the frame, about a hand's width away. Keep it flat and out of glare.",
+};
+const SLOW = {
+  disc: "Still looking. Move closer and hold steady.",
+  licence: "Still looking. Fill the frame with the barcode, tilt the card to lose the glare, or use a photo instead.",
 };
 const WRONG = {
   disc: "That barcode is not a vehicle licence disc.",
@@ -20,6 +24,8 @@ export default function Scanner(props: Props) {
   const video = useRef<HTMLVideoElement>(null);
   const [state, setState] = useState<"starting" | "scanning" | "no-camera">("starting");
   const [hint, setHint] = useState<string | null>(null);
+  const [torch, setTorch] = useState<boolean | null>(null); // null: this phone has no torch control
+  const track = useRef<MediaStreamTrack | null>(null);
   const onResult = useRef(props.onResult);
   onResult.current = props.onResult;
 
@@ -32,7 +38,8 @@ export default function Scanner(props: Props) {
         return true;
       }
     }
-    if (codes.length) setHint(WRONG[kind]);
+    // The size helps tell a different barcode from a card the reader could not unwrap.
+    if (codes.length) setHint(kind === "licence" ? `${WRONG.licence} (Read ${codes[0].bytes.length} characters.)` : WRONG[kind]);
     return false;
   }
 
@@ -46,28 +53,48 @@ export default function Scanner(props: Props) {
           loadReader(),
           navigator.mediaDevices.getUserMedia({
             audio: false,
-            video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+            // The card's barcode is very fine, so ask for the sharpest picture the phone offers.
+            video: kind === "licence"
+              ? { facingMode: { ideal: "environment" }, width: { ideal: 3840 }, height: { ideal: 2160 } }
+              : { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } },
           }),
         ]);
         stream = media;
+        const cam = media.getVideoTracks()[0];
+        track.current = cam;
+        try {
+          // Not every phone offers these; each is tried on its own and skipped if refused.
+          const caps = (cam.getCapabilities?.() ?? {}) as { focusMode?: string[]; zoom?: { min: number; max: number }; torch?: boolean };
+          if (caps.focusMode?.includes("continuous")) await cam.applyConstraints({ advanced: [{ focusMode: "continuous" } as MediaTrackConstraintSet] }).catch(() => {});
+          // A little zoom lets the guard hold the card far enough away for the lens to focus.
+          if (kind === "licence" && caps.zoom && caps.zoom.max >= 2) await cam.applyConstraints({ advanced: [{ zoom: Math.max(caps.zoom.min, 2) } as MediaTrackConstraintSet] }).catch(() => {});
+          if (caps.torch) setTorch(false);
+        } catch { /* plain camera */ }
         if (stopped || !video.current) return media.getTracks().forEach((t) => t.stop());
         video.current.srcObject = media;
         await video.current.play();
         setState("scanning");
         const canvas = document.createElement("canvas");
         const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
+        let attempt = 0;
+        const started = Date.now();
         const tick = async () => {
           if (stopped) return;
           const v = video.current;
           if (v && v.videoWidth) {
-            canvas.width = v.videoWidth;
-            canvas.height = v.videoHeight;
-            ctx.drawImage(v, 0, 0);
+            // Read only the part of the picture that is on screen, at full sharpness.
+            const shown = v.clientWidth && v.clientHeight ? v.clientWidth / v.clientHeight : 4 / 3;
+            let w = v.videoWidth, h = v.videoHeight;
+            if (w / h > shown) w = Math.round(h * shown); else h = Math.round(w / shown);
+            canvas.width = w;
+            canvas.height = h;
+            ctx.drawImage(v, (v.videoWidth - w) / 2, (v.videoHeight - h) / 2, w, h, 0, 0, w, h);
             try {
-              if (accept(await read(ctx.getImageData(0, 0, canvas.width, canvas.height)))) return;
+              if (accept(await read(ctx.getImageData(0, 0, w, h), attempt++))) return;
             } catch { /* unreadable frame, try the next one */ }
+            if (Date.now() - started > 12000) setHint((now) => now ?? SLOW[kind]);
           }
-          timer = window.setTimeout(tick, 200);
+          timer = window.setTimeout(tick, 120);
         };
         tick();
       } catch {
@@ -82,12 +109,20 @@ export default function Scanner(props: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kind]);
 
+  async function flipTorch() {
+    const on = !torch;
+    try {
+      await track.current?.applyConstraints({ advanced: [{ torch: on } as MediaTrackConstraintSet] });
+      setTorch(on);
+    } catch { setTorch(null); }
+  }
+
   async function fromPhoto(file: File | undefined) {
     if (!file) return;
     setHint("Reading the photo…");
     try {
       const read = await loadReader();
-      if (!accept(await read(file))) setHint((h) => (h === "Reading the photo…" ? "No barcode found in that photo. Get closer and keep it sharp." : h));
+      if (!accept(await read(file)) && !accept(await read(file, 1))) setHint((h) => (h === "Reading the photo…" ? "No barcode found in that photo. Get closer and keep it sharp." : h));
     } catch {
       setHint("The photo could not be read.");
     }
@@ -103,6 +138,9 @@ export default function Scanner(props: Props) {
       </div>
       <p className="muted small">{AIM[kind]}</p>
       {hint && <p className="error" role="alert">{hint}</p>}
+      {torch !== null && state === "scanning" && (
+        <button type="button" className="btn plain" aria-pressed={torch} onClick={flipTorch}>{torch ? "Turn the light off" : "Turn the light on"}</button>
+      )}
       <label className="btn plain file-btn">
         <input type="file" accept="image/*" capture="environment" aria-label={`Photo of the ${kind === "disc" ? "licence disc" : "driver's licence"} barcode`}
           onChange={(e) => { fromPhoto(e.target.files?.[0]); e.target.value = ""; }} />
