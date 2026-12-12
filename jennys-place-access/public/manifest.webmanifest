@@ -1,0 +1,13 @@
+{
+  "name": "Jenny's Place Gate",
+  "short_name": "JP Gate",
+  "description": "Access control for Jenny's Place",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#10161d",
+  "theme_color": "#10161d",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

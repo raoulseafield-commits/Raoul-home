@@ -1,0 +1,48 @@
+# Jenny's Place gate access control
+
+A web app (installable on any phone) for the gate at Jenny's Place.
+
+| Who | What they do |
+| --- | --- |
+| **Administrator** | Adds units, creates and removes accounts, sees the full visitor log, ID details and photos, alerts, and the audit log. Sets how long records are kept. |
+| **Guard** | Checks visitor codes, logs visitors without a code and asks the tenant, lets visitors in and signs them out, checks resident number plates, reports incidents, panic button. |
+| **Tenant** | Creates one-time visitor codes, approves or refuses visitors waiting at the gate, sees their own unit's history, lists their vehicles. |
+
+## Security built in
+
+- Nobody can sign themselves up. Only the administrator creates accounts, each with a one-time temporary password that must be replaced at first sign-in.
+- Every table has row-level security. Tenants see only their own unit. The guard never sees visitor codes, ID numbers or photos after capture.
+- All changes to gate data go through checked database functions; the apps cannot write to the tables directly.
+- Visitor codes are single-use, date-limited, and code entry locks after 8 wrong attempts in 10 minutes.
+- ID numbers, licence numbers and photos are stored apart from the visitor log. Only the administrator can open them, and every look is recorded.
+- Append-only audit log of every gate action and account change. It cannot be edited or deleted, even with the service key.
+- Deactivating an account cuts its access immediately.
+- POPIA: ID details and photos are deleted after 30 days and the visitor log after 365 days by default (the admin can change both).
+- Strict browser security headers (CSP, HSTS, no framing) in `vercel.json`. Admin sessions sign out after 15 idle minutes, guard after 12 hours.
+
+## Layout
+
+- `supabase/migrations` database tables, security rules and functions
+- `supabase/functions` account management and record purge (server side)
+- `src` the app (React + TypeScript, built with Vite)
+- `tests/security.test.mjs` 38 checks that each role is refused what it should not do
+- `tests/e2e.test.mjs` plays admin, guard and tenant through the whole flow in a real browser
+
+## Run locally
+
+```
+npm install
+npx supabase start          # needs Docker
+npx supabase functions serve &
+cp .env.example .env.local  # fill in the local URL and anon key that `supabase start` prints
+npm run dev
+SB_ANON=<anon key> npm run test:security
+npx supabase db reset && npm run test:e2e
+```
+
+## Go live
+
+1. Create a Supabase project, apply the two migrations, deploy the `admin-users` and `purge` functions.
+2. Create the first administrator with `supabase/bootstrap_admin.sql`.
+3. Deploy to Vercel with `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` set.
+4. In Supabase Auth settings: turn off "Allow new users to sign up" (a database lock already blocks it; this is a second lock) and set the minimum password length to 10.
