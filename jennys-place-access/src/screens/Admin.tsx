@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { call, friendly, invoke, supabase, type Incident, type Profile, type Role, type Unit, type Visit } from "../supabase";
+import { call, friendly, invoke, supabase, type Incident, type Profile, type Role, type Unit, type Visit, type Worker, type WorkerKind } from "../supabase";
 import { byLabel, downloadCsv, fmtDateTime, fmtTime, minutesAgo, saDate, useLive } from "../lib";
-import { APPROVAL_LABEL, Btn, Empty, Field, Sheet, Shell, STATUS_LABEL, StatusPill, useToast } from "../ui";
+import { APPROVAL_LABEL, Btn, CATEGORY_LABEL, DAY_NAMES, Empty, Field, Sheet, Shell, STATUS_LABEL, StatusPill, useToast } from "../ui";
 import { Account } from "./Tenant";
 
 type AdminData = { units: Unit[]; people: Profile[]; visits: Visit[]; incidents: Incident[] };
@@ -41,6 +41,7 @@ export default function Admin({ profile, onSignOut, reload }: { profile: Profile
         { id: "overview", label: "Overview" },
         { id: "visitors", label: "Visitors" },
         { id: "people", label: "People" },
+        { id: "workers", label: "Workers" },
         { id: "units", label: "Units" },
         { id: "alerts", label: "Alerts", badge: openAlerts.length, alert: true },
         { id: "audit", label: "Audit log" },
@@ -57,6 +58,7 @@ export default function Admin({ profile, onSignOut, reload }: { profile: Profile
           {tab === "overview" && <Overview data={data} maps={maps} />}
           {tab === "visitors" && <Visitors data={data} maps={maps} />}
           {tab === "people" && <People data={data} me={profile} maps={maps} refresh={refresh} />}
+          {tab === "workers" && <Workers units={data.units} maps={maps} />}
           {tab === "units" && <Units data={data} refresh={refresh} />}
           {tab === "alerts" && <Alerts incidents={data.incidents} maps={maps} refresh={refresh} />}
           {tab === "audit" && <Audit maps={maps} />}
@@ -121,7 +123,7 @@ function VisitList({ visits, maps, onPick }: { visits: Visit[]; maps: Maps; onPi
           <div className="grow">
             <strong>{v.visitor_name}</strong>
             <span className="muted">
-              {[fmtDateTime(v.entry_at ?? v.created_at), v.exit_at && `out ${fmtTime(v.exit_at)}`, v.vehicle_plate, v.purpose].filter(Boolean).join(" · ")}
+              {[fmtDateTime(v.entry_at ?? v.created_at), v.exit_at && `out ${fmtTime(v.exit_at)}`, CATEGORY_LABEL[v.category ?? ""], v.vehicle_plate, v.purpose].filter(Boolean).join(" · ")}
             </span>
           </div>
           <StatusPill status={v.status} />
@@ -165,10 +167,11 @@ function Visitors({ data, maps }: { data: AdminData; maps: Maps }) {
 
   function exportCsv() {
     downloadCsv(`jennys-place-visitors-${from}-to-${to}.csv`, [
-      ["Unit", "Visitor", "Phone", "Vehicle", "Purpose", "Status", "Approved by", "Arrived", "Entered", "Left", "Guard"],
+      ["Unit", "Name", "Type", "Service", "Phone", "Vehicle", "Vehicle description", "Disc", "Driver's licence", "Purpose", "Status", "Approved by", "Arrived", "Entered", "Left", "Exit note", "Guard"],
       ...shown.map((v) => [
-        maps.unit(v.unit_id), v.visitor_name, v.visitor_phone, v.vehicle_plate, v.purpose, STATUS_LABEL[v.status],
-        v.approval ? APPROVAL_LABEL[v.approval] : "", fmtDateTime(v.created_at), fmtDateTime(v.entry_at), fmtDateTime(v.exit_at), maps.person(v.guard_id),
+        maps.unit(v.unit_id), v.visitor_name, CATEGORY_LABEL[v.category ?? ""] ?? "", v.service, v.visitor_phone,
+        v.on_foot ? "On foot" : v.vehicle_plate, v.vehicle_desc, scanWord(v, "disc"), scanWord(v, "licence"), v.purpose, STATUS_LABEL[v.status],
+        v.approval ? APPROVAL_LABEL[v.approval] : "", fmtDateTime(v.created_at), fmtDateTime(v.entry_at), fmtDateTime(v.exit_at), v.exit_note, maps.person(v.guard_id),
       ]),
     ]);
   }
@@ -197,7 +200,15 @@ function Visitors({ data, maps }: { data: AdminData; maps: Maps }) {
   );
 }
 
-type Identity = { id_number: string | null; licence_number: string | null; licence_photo_path: string | null; visitor_photo_path: string | null };
+/** Whether the disc or licence was read by the scanner or typed by the guard. */
+function scanWord(v: Visit, what: "disc" | "licence"): string {
+  if (v.on_foot && what === "disc") return "";
+  if (!v.entry_at && v.status !== "pending" && v.status !== "approved" && v.status !== "denied") return "";
+  if (what === "disc") return v.disc_scanned ? "Scanned" : "Typed in";
+  return v.licence_scanned ? "Scanned" : v.on_foot ? "" : "Typed in";
+}
+
+type Identity = { scanned_name: string | null; id_number: string | null; licence_number: string | null; licence_photo_path: string | null; visitor_photo_path: string | null };
 
 function VisitDetail({ visit: v, maps, onClose }: { visit: Visit; maps: Maps; onClose: () => void }) {
   const [identity, setIdentity] = useState<Identity | null | "none">(null);
@@ -218,10 +229,14 @@ function VisitDetail({ visit: v, maps, onClose }: { visit: Visit; maps: Maps; on
   }
 
   const facts: [string, string | null][] = [
-    ["Unit", maps.unit(v.unit_id)], ["Phone", v.visitor_phone], ["Vehicle", v.vehicle_plate], ["Purpose", v.purpose],
+    ["Unit", maps.unit(v.unit_id)], ["Type", [CATEGORY_LABEL[v.category ?? ""], v.service].filter(Boolean).join(" · ") || null],
+    ["Phone", v.visitor_phone],
+    ["Vehicle", v.on_foot ? "On foot" : [v.vehicle_plate, v.vehicle_desc].filter(Boolean).join(" · ") || null],
+    ["Licence disc", scanWord(v, "disc") || null], ["Driver's licence", scanWord(v, "licence") || null], ["Purpose", v.purpose],
     ["Arrived at gate", fmtDateTime(v.created_at)],
     ["Decision", v.approval ? `${v.status === "denied" ? "Refused" : "Approved"} by ${APPROVAL_LABEL[v.approval]}${v.approval !== "code" ? ` (${maps.person(v.decided_by)})` : ""}` : null],
-    ["Note", v.decision_note], ["Entered", fmtDateTime(v.entry_at)], ["Left", fmtDateTime(v.exit_at)], ["Guard", v.guard_id && maps.person(v.guard_id)],
+    ["Note", v.decision_note], ["Entered", fmtDateTime(v.entry_at)], ["Left", fmtDateTime(v.exit_at)],
+    ["Left without code", v.exit_note], ["Guard", v.guard_id && maps.person(v.guard_id)],
   ];
   return (
     <Sheet title={v.visitor_name} onClose={onClose}>
@@ -239,6 +254,7 @@ function VisitDetail({ visit: v, maps, onClose }: { visit: Visit; maps: Maps; on
       {identity && identity !== "none" && (
         <>
           <dl className="facts">
+            <div><dt>Name on licence</dt><dd>{identity.scanned_name ?? "Not recorded"}</dd></div>
             <div><dt>ID or passport</dt><dd>{identity.id_number ?? "Not recorded"}</dd></div>
             <div><dt>Licence number</dt><dd>{identity.licence_number ?? "Not recorded"}</dd></div>
           </dl>
@@ -483,19 +499,171 @@ function Alerts({ incidents, maps, refresh }: { incidents: Incident[]; maps: Map
   );
 }
 
+// ---------------------------------------------------------------- workers
+
+const WORKER_KINDS: { id: WorkerKind; label: string; plural: string }[] = [
+  { id: "domestic", label: "Domestic worker", plural: "Domestic workers" },
+  { id: "garden", label: "Garden service", plural: "Garden service" },
+  { id: "maintenance", label: "Maintenance", plural: "Maintenance team" },
+];
+const dayList = (days: number[]) => (days.length === 7 ? "Every day" : days.map((d) => DAY_NAMES[d - 1]).join(", "));
+
+function Workers({ units, maps }: { units: Unit[]; maps: Maps }) {
+  const toast = useToast();
+  const [rows, setRows] = useState<Worker[] | null>(null);
+  const [editing, setEditing] = useState<Worker | "new" | null>(null);
+  const [showing, setShowing] = useState<Worker | null>(null);
+  const load = async () => {
+    const { data, error } = await supabase.from("workers").select("*").order("full_name");
+    if (error) return toast(friendly(error.message), "error");
+    setRows(data as Worker[]);
+  };
+  useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+
+  return (
+    <>
+      <Btn kind="primary" big className="wide" onClick={() => setEditing("new")}>Register a worker</Btn>
+      <p className="muted">Each worker gets their own code. It only works on their working days, and is used to come in and to leave.</p>
+      {rows === null ? <Empty>Loading…</Empty> : WORKER_KINDS.map((k) => {
+        const list = rows.filter((w) => w.kind === k.id);
+        return (
+          <section key={k.id}>
+            <h2>{k.plural} <span className="muted">{list.length}</span></h2>
+            {list.length === 0 ? <Empty>None registered.</Empty> : (
+              <ul className="list">
+                {list.map((w) => (
+                  <li key={w.id} className="row tap" onClick={() => setShowing(w)}>
+                    <div className="unit-tag">{w.unit_id ? maps.unit(w.unit_id) : "Site"}</div>
+                    <div className="grow">
+                      <strong>{w.full_name}</strong>
+                      <span className="muted">{[w.company, dayList(w.days)].filter(Boolean).join(" · ")}</span>
+                    </div>
+                    {!w.active && <span className="pill cancelled">Deactivated</span>}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        );
+      })}
+      {editing && (
+        <WorkerForm worker={editing === "new" ? null : editing} units={units} onClose={() => setEditing(null)}
+          onSaved={(w) => { setEditing(null); setShowing(w); load(); }} />
+      )}
+      {showing && (
+        <WorkerCard worker={showing} unit={showing.unit_id ? maps.unit(showing.unit_id) : null} onClose={() => setShowing(null)}
+          onEdit={() => { setEditing(showing); setShowing(null); }}
+          onChanged={(w) => { setShowing(w); load(); }} />
+      )}
+    </>
+  );
+}
+
+function WorkerForm({ worker, units, onClose, onSaved }: {
+  worker: Worker | null; units: Unit[]; onClose: () => void; onSaved: (w: Worker) => void;
+}) {
+  const [kind, setKind] = useState<WorkerKind>(worker?.kind ?? "domestic");
+  const [name, setName] = useState(worker?.full_name ?? "");
+  const [phone, setPhone] = useState(worker?.phone ?? "");
+  const [idNumber, setIdNumber] = useState(worker?.id_number ?? "");
+  const [company, setCompany] = useState(worker?.company ?? "");
+  const [unitId, setUnitId] = useState(worker?.unit_id ?? "");
+  const [days, setDays] = useState<number[]>(worker?.days ?? []);
+  const [active, setActive] = useState(worker?.active ?? true);
+  const toggle = (d: number) => setDays((old) => (old.includes(d) ? old.filter((x) => x !== d) : [...old, d].sort()));
+  async function save() {
+    if (!name.trim()) throw new Error("Enter the worker's name.");
+    if (!days.length) throw new Error("Choose at least one working day.");
+    if (kind === "domestic" && !unitId) throw new Error("Choose the unit the domestic worker works for.");
+    onSaved(await call<Worker>("admin_save_worker", {
+      p_id: worker?.id ?? null, p_kind: kind, p_full_name: name, p_phone: phone, p_id_number: idNumber,
+      p_company: company, p_unit_id: unitId || null, p_days: days, p_active: active,
+    }));
+  }
+  return (
+    <Sheet title={worker ? `Edit ${worker.full_name}` : "Register a worker"} onClose={onClose}>
+      <div className="chips" role="group" aria-label="Type of worker">
+        {WORKER_KINDS.map((k) => (
+          <button type="button" key={k.id} className={"chip" + (kind === k.id ? " on" : "")} onClick={() => setKind(k.id)}>{k.label}</button>
+        ))}
+      </div>
+      <Field label="Full name"><input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} autoComplete="off" /></Field>
+      <Field label={kind === "domestic" ? "Works for unit" : "Unit"} hint={kind === "domestic" ? undefined : "leave empty for the whole complex"}>
+        <select value={unitId} onChange={(e) => setUnitId(e.target.value)}>
+          <option value="">{kind === "domestic" ? "Choose unit…" : "Whole complex"}</option>
+          {units.map((u) => <option key={u.id} value={u.id}>Unit {u.label}</option>)}
+        </select>
+      </Field>
+      {kind !== "domestic" && (
+        <Field label="Company" hint="optional"><input value={company} onChange={(e) => setCompany(e.target.value)} maxLength={80} /></Field>
+      )}
+      <Field label="Cellphone" hint="optional"><input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={20} /></Field>
+      <Field label="ID or passport number" hint="optional, only administrators can see it">
+        <input value={idNumber} onChange={(e) => setIdNumber(e.target.value)} maxLength={20} autoComplete="off" />
+      </Field>
+      <div>
+        <span className="field-label">Working days</span>
+        <div className="chips" role="group" aria-label="Working days">
+          {DAY_NAMES.map((d, i) => (
+            <button type="button" key={d} className={"chip" + (days.includes(i + 1) ? " on" : "")} aria-pressed={days.includes(i + 1)} onClick={() => toggle(i + 1)}>{d}</button>
+          ))}
+        </div>
+      </div>
+      {worker && (
+        <label className="check"><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} /> Code is active</label>
+      )}
+      <Btn kind="primary" big onClick={save}>{worker ? "Save changes" : "Register and create code"}</Btn>
+    </Sheet>
+  );
+}
+
+function WorkerCard({ worker: w, unit, onClose, onEdit, onChanged }: {
+  worker: Worker; unit: string | null; onClose: () => void; onEdit: () => void; onChanged: (w: Worker) => void;
+}) {
+  const toast = useToast();
+  const [confirm, setConfirm] = useState(false);
+  const message = `Hi ${w.full_name}, your gate code for Jenny's Place is ${w.code}. It works on ${dayList(w.days)}. Give it to the guard when you arrive and again when you leave. Do not share it.`;
+  return (
+    <Sheet title={w.full_name} onClose={onClose}>
+      <div className="code-show" aria-label={`Code ${w.code.split("").join(" ")}`}>{w.code}</div>
+      <p className="muted center">
+        {[WORKER_KINDS.find((k) => k.id === w.kind)!.label, unit ? `unit ${unit}` : "whole complex", dayList(w.days)].join(" · ")}
+        {!w.active && " · deactivated"}
+      </p>
+      <Btn kind="primary" big onClick={async () => {
+        if (navigator.share) { try { await navigator.share({ text: message }); } catch { /* closed */ } }
+        else { await navigator.clipboard.writeText(message); toast("Message copied. Paste it to the worker."); }
+      }}>Send code to worker</Btn>
+      <Btn onClick={onEdit}>Edit details or days</Btn>
+      <Btn onClick={async () => {
+        const code = await call<string>("admin_new_worker_code", { p_id: w.id });
+        toast("New code issued. The old code no longer works.");
+        onChanged({ ...w, code });
+      }}>Issue a new code</Btn>
+      {confirm ? (
+        <Btn kind="stop" onClick={async () => { await call("admin_delete_worker", { p_id: w.id }); toast(`${w.full_name} removed.`); onClose(); onChanged(w); }}>
+          Yes, remove {w.full_name}
+        </Btn>
+      ) : <Btn kind="quiet" onClick={() => setConfirm(true)}>Remove this worker</Btn>}
+    </Sheet>
+  );
+}
+
 // ---------------------------------------------------------------- audit
 
 type AuditRow = { id: number; at: string; actor: string | null; actor_role: Role | null; action: string; entity: string | null; details: Record<string, unknown> };
 const ACTION_LABEL: Record<string, string> = {
-  "pass.created": "Created a visitor code", "pass.cancelled": "Cancelled a visitor code", "pass.lookup_failed": "Entered a wrong code",
-  "pass.lookup_locked": "Code entry locked after wrong codes", "visit.admitted_with_code": "Let a visitor in with a code",
+  "pass.created": "Created an access code", "pass.cancelled": "Cancelled an access code", "pass.lookup_failed": "Entered a wrong code",
+  "pass.lookup_locked": "Code entry locked after wrong codes", "visit.admitted_with_code": "Let someone in with a code",
   "visit.requested": "Logged a visitor without a code", "visit.approved": "Approved a visitor", "visit.denied": "Refused a visitor",
-  "visit.entered": "Let an approved visitor in", "visit.exited": "Signed a visitor out", "visit.cancelled": "Cancelled a gate request",
+  "visit.entered": "Let an approved visitor in", "visit.exited": "Signed someone out", "visit.cancelled": "Cancelled a gate request",
   "incident.panic": "Sent a panic alert", "incident.incident": "Reported an incident", "incident.acknowledged": "Marked an alert as seen",
   "identity.viewed": "Opened a visitor's ID details", "user.created": "Created an account", "user.password_reset": "Reset a password",
   "user.activated": "Reactivated an account", "user.deactivated": "Deactivated an account", "user.updated": "Edited an account",
   "user.deleted": "Deleted an account", "password.changed": "Changed own password", "units.insert": "Added a unit",
   "units.update": "Changed a unit", "units.delete": "Deleted a unit", "settings.update": "Changed a setting",
+  "worker.created": "Registered a worker", "worker.updated": "Edited a worker", "worker.deleted": "Removed a worker",
+  "worker.code_changed": "Issued a new worker code", "worker.wrong_day": "Worker code tried on a day off",
   "vehicles.insert": "Added a vehicle", "vehicles.delete": "Removed a vehicle", "purge.run": "Old records purged",
 };
 

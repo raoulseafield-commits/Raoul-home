@@ -51,7 +51,9 @@ await check("anonymous cannot read any table", async () => {
     denied(await client().from(t).select("*"), t);
 });
 await check("anonymous cannot call gate functions", async () => {
-  denied(await client().rpc("guard_lookup_pass", { p_code: "123456" }), "lookup");
+  denied(await client().rpc("guard_lookup_code", { p_code: "123456" }), "lookup");
+  denied(await client().rpc("guard_exit_with_code", { p_code: "123456" }), "exit");
+  denied(await client().from("workers").select("*"), "workers");
   denied(await client().rpc("guard_expected"), "expected");
 });
 await check("account functions reject anonymous callers", async () => {
@@ -106,12 +108,30 @@ await check("nobody can edit their own role or unit directly", async () => {
   assert.equal(sql(`select role from profiles where username='unit1'`), "tenant");
 });
 
+const newPass = (c, over = {}) => c.rpc("create_pass", {
+  p_category: "visitor", p_service: null, p_visitor_name: "X", p_visitor_phone: null, p_vehicle_plate: null,
+  p_valid_from: null, p_valid_until: null, ...over,
+});
+const car = { on_foot: false, plate: "ca 123-456", vehicle_desc: "White VOLKSWAGEN POLO", disc_scanned: true,
+  id_number: "9001015009087", licence_number: "L123", scanned_name: "T MOKOENA", licence_scanned: true };
+const foot = { on_foot: true };
+const admit = (c, code, capture) => c.rpc("guard_admit_with_code", { p_code: code, p_capture: capture });
+
 console.log("\nTenant codes");
-let pass1;
-await check("tenant creates a 6-digit code", async () => {
-  const { data, error } = await t1.rpc("create_pass", { p_visitor_name: "Thabo Mokoena", p_visitor_phone: "0831112222", p_vehicle_plate: "ca 123-456", p_valid_from: null, p_valid_until: null });
-  assert.equal(error, null); assert.match(data.code, /^\d{6}$/); assert.equal(data.vehicle_plate, "CA123456");
-  pass1 = data;
+let pass1, passWalk, passDelivery;
+await check("tenant creates codes for a car visitor, a walking visitor and a delivery", async () => {
+  const a = await newPass(t1, { p_visitor_name: "Thabo Mokoena", p_visitor_phone: "0831112222", p_vehicle_plate: "ca 123-456" });
+  assert.equal(a.error, null); assert.match(a.data.code, /^\d{6}$/); assert.equal(a.data.vehicle_plate, "CA123456");
+  pass1 = a.data;
+  const w = await newPass(t1, { p_category: "walking", p_visitor_name: "Gogo Dlamini", p_vehicle_plate: "IGNORED1" });
+  assert.equal(w.error, null); assert.equal(w.data.vehicle_plate, null); passWalk = w.data;
+  const d = await newPass(t1, { p_category: "delivery", p_service: "Uber Eats", p_visitor_name: "" });
+  assert.equal(d.error, null); assert.equal(d.data.visitor_name, "Uber Eats driver"); passDelivery = d.data;
+  assert.equal(new Set([pass1.code, passWalk.code, passDelivery.code]).size, 3);
+});
+await check("unknown category and delivery without a service are refused", async () => {
+  assert.ok((await newPass(t1, { p_category: "vip" })).error);
+  assert.ok((await newPass(t1, { p_category: "delivery" })).error);
 });
 await check("other tenant cannot see or cancel that code", async () => {
   denied(await t2.from("passes").select("*"), "passes");
@@ -119,12 +139,13 @@ await check("other tenant cannot see or cancel that code", async () => {
 });
 await check("guard cannot list codes; guard and admin cannot create them", async () => {
   denied(await guard.from("passes").select("*"), "passes");
-  assert.ok((await guard.rpc("create_pass", { p_visitor_name: "X", p_visitor_phone: null, p_vehicle_plate: null, p_valid_from: null, p_valid_until: null })).error);
+  assert.ok((await newPass(guard)).error);
+  assert.ok((await newPass(admin)).error);
 });
 await check("past dates and long windows are refused", async () => {
-  assert.ok((await t1.rpc("create_pass", { p_visitor_name: "X", p_visitor_phone: null, p_vehicle_plate: null, p_valid_from: "2020-01-01", p_valid_until: "2020-01-01" })).error);
+  assert.ok((await newPass(t1, { p_valid_from: "2020-01-01", p_valid_until: "2020-01-01" })).error);
   const d = new Date(Date.now() + 86400000).toISOString().slice(0, 10), far = new Date(Date.now() + 20 * 86400000).toISOString().slice(0, 10);
-  assert.ok((await t1.rpc("create_pass", { p_visitor_name: "X", p_visitor_phone: null, p_vehicle_plate: null, p_valid_from: d, p_valid_until: far })).error);
+  assert.ok((await newPass(t1, { p_valid_from: d, p_valid_until: far })).error);
 });
 await check("tenant cannot write to passes or visits directly", async () => {
   assert.ok((await t1.from("passes").insert({ unit_id: unit("1"), visitor_name: "X", code: "111111", valid_from: "2030-01-01", valid_until: "2030-01-01" })).error);
@@ -132,26 +153,38 @@ await check("tenant cannot write to passes or visits directly", async () => {
   denied(await t1.from("passes").update({ status: "active" }).eq("id", pass1.id).select(), "update");
 });
 
-console.log("\nGate: codes");
+console.log("\nGate: scans and codes");
 await check("tenant cannot use gate functions", async () => {
-  assert.ok((await t1.rpc("guard_lookup_pass", { p_code: pass1.code })).error);
-  assert.ok((await t1.rpc("guard_request_entry", { p_unit_id: unit("1"), p_visitor_name: "X", p_visitor_phone: null, p_vehicle_plate: null, p_purpose: null, p_id_number: null, p_licence_number: null })).error);
+  assert.ok((await t1.rpc("guard_lookup_code", { p_code: pass1.code })).error);
+  assert.ok((await admit(t1, pass1.code, car)).error);
+  assert.ok((await t1.rpc("guard_exit_with_code", { p_code: pass1.code })).error);
+  assert.ok((await t1.rpc("guard_request_entry", { p_unit_id: unit("1"), p_visitor_name: "X", p_purpose: null, p_capture: foot })).error);
   assert.ok((await t1.rpc("guard_expected")).error);
 });
 await check("guard looks up a valid code", async () => {
-  const { data } = await guard.rpc("guard_lookup_pass", { p_code: pass1.code });
-  assert.equal(data.ok, true); assert.equal(data.pass.unit_label, "1"); assert.equal(data.pass.visitor_name, "Thabo Mokoena");
+  const { data } = await guard.rpc("guard_lookup_code", { p_code: pass1.code });
+  assert.equal(data.ok, true); assert.equal(data.direction, "in"); assert.equal(data.unit_label, "1");
+  assert.equal(data.name, "Thabo Mokoena"); assert.ok(!("created_by" in data));
 });
-await check("expected list shows the visitor without the code", async () => {
+await check("expected list shows who is coming without the codes", async () => {
   const { data } = await guard.rpc("guard_expected");
-  assert.equal(data.length, 1); assert.ok(!("code" in data[0]));
+  assert.equal(data.length, 3); assert.ok(data.every((r) => !("code" in r)));
+});
+await check("a vehicle is not let in without the licence disc and the driver's licence", async () => {
+  assert.match((await admit(guard, pass1.code, {})).error.message, /licence disc/);
+  assert.match((await admit(guard, pass1.code, { plate: "CA123456" })).error.message, /driver's licence/);
+  assert.equal((await admit(guard, pass1.code, foot)).data.reason, "vehicle_code");
+  assert.equal((await admit(guard, passWalk.code, car)).data.reason, "walking_code");
+  assert.equal(sql(`select count(*) from visits`), "0");
 });
 let visit1;
-await check("guard admits with the code; code is single-use", async () => {
-  const { data } = await guard.rpc("guard_admit_with_pass", { p_code: pass1.code, p_visitor_phone: null, p_vehicle_plate: null, p_id_number: "9001015009087", p_licence_number: "L123", p_purpose: "Visit" });
-  assert.equal(data.ok, true); visit1 = data.visit_id;
-  const again = await guard.rpc("guard_admit_with_pass", { p_code: pass1.code, p_visitor_phone: null, p_vehicle_plate: null, p_id_number: null, p_licence_number: null, p_purpose: null });
-  assert.equal(again.data.ok, false);
+await check("three points: disc, licence and code let the visitor in", async () => {
+  const { data, error } = await admit(guard, pass1.code, car);
+  assert.equal(error, null); assert.equal(data.ok, true); visit1 = data.visit_id;
+  assert.equal(sql(`select vehicle_plate||'/'||disc_scanned||'/'||licence_scanned||'/'||category from visits where id='${visit1}'`), "CA123456/true/true/visitor");
+});
+await check("the code cannot let a second person in", async () => {
+  assert.equal((await admit(guard, pass1.code, car)).data.reason, "already_inside");
 });
 await check("ID number is hidden from guard and tenant; admin view is audited", async () => {
   for (const c of [guard, t1]) {
@@ -159,7 +192,7 @@ await check("ID number is hidden from guard and tenant; admin view is audited", 
     assert.ok((await c.rpc("admin_get_identity", { p_visit_id: visit1 })).error);
   }
   const { data } = await admin.rpc("admin_get_identity", { p_visit_id: visit1 });
-  assert.equal(data.id_number, "9001015009087");
+  assert.equal(data.id_number, "9001015009087"); assert.equal(data.scanned_name, "T MOKOENA");
   const { data: log } = await admin.from("audit_log").select("action").eq("action", "identity.viewed");
   assert.equal(log.length, 1);
 });
@@ -179,24 +212,91 @@ await check("photos: guard uploads but cannot read; tenant cannot upload; admin 
   assert.equal((await admin.storage.from("visit-photos").createSignedUrl(path, 60)).error, null);
   assert.ok((await guard.storage.from("visit-photos").upload(path, bytes, { upsert: true })).error, "overwrite");
 });
-await check("guard signs the visitor out; cannot do it twice", async () => {
-  assert.equal((await guard.rpc("guard_exit", { p_visit_id: visit1 })).error, null);
-  assert.ok((await guard.rpc("guard_exit", { p_visit_id: visit1 })).error);
+await check("the same code signs the visitor out, once", async () => {
+  assert.equal((await guard.rpc("guard_lookup_code", { p_code: pass1.code })).data.direction, "out");
+  assert.equal((await guard.rpc("guard_exit_with_code", { p_code: passWalk.code })).data.reason, "not_inside");
+  const { data } = await guard.rpc("guard_exit_with_code", { p_code: pass1.code });
+  assert.equal(data.ok, true); assert.equal(data.name, "Thabo Mokoena");
+  assert.equal(sql(`select status from visits where id='${visit1}'`), "exited");
+  assert.equal((await guard.rpc("guard_exit_with_code", { p_code: pass1.code })).data.reason, "not_found"); // wrong code no. 1
+  assert.equal((await admit(guard, pass1.code, car)).data.reason, "not_found"); // wrong code no. 2
 });
-await check("eight wrong codes lock code entry", async () => {
-  // the reused code above already counted as one wrong attempt
-  for (let i = 0; i < 7; i++) {
-    const { data } = await guard.rpc("guard_lookup_pass", { p_code: "00000" + i });
-    assert.equal(data.reason, "not_found");
-  }
-  const { data } = await guard.rpc("guard_lookup_pass", { p_code: "000009" });
-  assert.equal(data.reason, "locked");
+await check("walking code works on foot; leaving without the code needs a reason", async () => {
+  const { data } = await admit(guard, passWalk.code, foot);
+  assert.equal(data.ok, true);
+  assert.equal(sql(`select on_foot||'/'||coalesce(vehicle_plate,'-') from visits where id='${data.visit_id}'`), "true/-");
+  assert.ok((await guard.rpc("guard_exit", { p_visit_id: data.visit_id, p_note: " " })).error);
+  assert.ok((await t1.rpc("guard_exit", { p_visit_id: data.visit_id, p_note: "let me out" })).error);
+  assert.equal((await guard.rpc("guard_exit", { p_visit_id: data.visit_id, p_note: "Phone was flat" })).error, null);
+  assert.equal(sql(`select exit_note from visits where id='${data.visit_id}'`), "Phone was flat");
 });
 
-console.log("\nGate: walk-ups");
+console.log("\nWorkers");
+const today = new Date(new Date().toLocaleString("en-US", { timeZone: "Africa/Johannesburg" })).getDay() || 7;
+const otherDay = (today % 7) + 1;
+const worker = (over) => ({ p_id: null, p_kind: "domestic", p_full_name: "Nomsa Zulu", p_phone: "0711112222", p_id_number: "8001010000000",
+  p_company: null, p_unit_id: unit("1"), p_days: [today], p_active: true, ...over });
+let domestic, gardener;
+await check("only the administrator registers workers and sees their codes", async () => {
+  for (const c of [guard, t1]) {
+    assert.ok((await c.rpc("admin_save_worker", worker())).error);
+    denied(await c.from("workers").select("*"), "workers");
+  }
+  assert.ok((await admin.rpc("admin_save_worker", worker({ p_unit_id: null }))).error, "domestic without a unit");
+  assert.ok((await admin.rpc("admin_save_worker", worker({ p_days: [] }))).error, "no days");
+  const d = await admin.rpc("admin_save_worker", worker());
+  assert.equal(d.error, null); assert.match(d.data.code, /^\d{6}$/); domestic = d.data;
+  const g = await admin.rpc("admin_save_worker", worker({ p_kind: "garden", p_full_name: "Green Team", p_company: "Lawn Co", p_unit_id: null, p_days: [otherDay] }));
+  assert.equal(g.error, null); gardener = g.data;
+  assert.equal((await admin.from("workers").select("id")).data.length, 2);
+});
+await check("tenant sees their domestic worker but never the code or ID number", async () => {
+  const mine = await t1.rpc("my_unit_workers");
+  assert.equal(mine.data.length, 1); assert.equal(mine.data[0].full_name, "Nomsa Zulu");
+  assert.ok(!("code" in mine.data[0]) && !("id_number" in mine.data[0]));
+  assert.equal((await t2.rpc("my_unit_workers")).data.length, 0);
+});
+await check("worker code works on a working day, in and out, again and again", async () => {
+  for (let round = 0; round < 2; round++) {
+    const inn = await admit(guard, domestic.code, foot);
+    assert.equal(inn.data.ok, true, JSON.stringify(inn.data));
+    assert.equal((await admit(guard, domestic.code, foot)).data.reason, "already_inside");
+    assert.equal((await guard.rpc("guard_exit_with_code", { p_code: domestic.code })).data.ok, true);
+  }
+  assert.equal(sql(`select count(*) from visits where worker_id='${domestic.id}' and category='domestic' and status='exited'`), "2");
+  const seen = await t1.from("visits").select("id").eq("worker_id", domestic.id); assert.equal(seen.data.length, 2);
+});
+await check("worker code is refused on a day off and when deactivated", async () => {
+  assert.equal((await admit(guard, gardener.code, foot)).data.reason, "not_today");
+  assert.equal((await admin.rpc("admin_save_worker", worker({ p_id: domestic.id, p_active: false }))).error, null);
+  assert.equal((await admit(guard, domestic.code, foot)).data.reason, "worker_inactive");
+  assert.equal((await admin.rpc("admin_save_worker", worker({ p_id: domestic.id }))).error, null);
+});
+await check("a new worker code replaces the old one; guard cannot issue or delete", async () => {
+  assert.ok((await guard.rpc("admin_new_worker_code", { p_id: domestic.id })).error);
+  assert.ok((await guard.rpc("admin_delete_worker", { p_id: domestic.id })).error);
+  const { data: fresh } = await admin.rpc("admin_new_worker_code", { p_id: domestic.id });
+  assert.notEqual(fresh, domestic.code);
+  assert.equal((await admit(guard, domestic.code, foot)).data.reason, "not_found"); // wrong code no. 3
+  assert.equal((await guard.rpc("guard_lookup_code", { p_code: fresh })).data.name, "Nomsa Zulu");
+});
+await check("eight wrong codes lock code entry", async () => {
+  // three wrong codes were counted above
+  for (let i = 0; i < 5; i++) {
+    const { data } = await guard.rpc("guard_lookup_code", { p_code: "00000" + i });
+    assert.equal(data.reason, "not_found");
+  }
+  assert.equal((await guard.rpc("guard_lookup_code", { p_code: passDelivery.code })).data.reason, "locked");
+  assert.equal((await guard.rpc("guard_exit_with_code", { p_code: "000009" })).data.reason, "locked");
+  sql(`delete from code_attempts`);
+});
+
+console.log("\nGate: visitors without a code");
 let visit2, visit3;
-await check("guard logs a walk-up; it waits for the tenant", async () => {
-  const r = await guard.rpc("guard_request_entry", { p_unit_id: unit("2"), p_visitor_name: "Courier Guy", p_visitor_phone: "0845556666", p_vehicle_plate: "ND 55 GP", p_purpose: "Delivery", p_id_number: "8505055009081", p_licence_number: null });
+await check("guard logs a visitor without a code; it waits for the tenant", async () => {
+  assert.ok((await guard.rpc("guard_request_entry", { p_unit_id: unit("2"), p_visitor_name: "Courier Guy", p_purpose: "Delivery", p_capture: {} })).error, "vehicle without scans");
+  const r = await guard.rpc("guard_request_entry", { p_unit_id: unit("2"), p_visitor_name: "Courier Guy", p_purpose: "Delivery",
+    p_capture: { plate: "ND 55 GP", id_number: "8505055009081", phone: "0845556666", disc_scanned: true } });
   assert.equal(r.error, null); visit2 = r.data;
   assert.ok((await guard.rpc("guard_admit", { p_visit_id: visit2 })).error, "admitted without approval");
 });
@@ -211,7 +311,7 @@ await check("guard lets the approved visitor in", async () => {
   assert.equal(sql(`select status||'/'||approval from visits where id='${visit2}'`), "on_site/tenant_app");
 });
 await check("phone approval needs a note and is recorded as such", async () => {
-  visit3 = (await guard.rpc("guard_request_entry", { p_unit_id: unit("1"), p_visitor_name: "Plumber", p_visitor_phone: null, p_vehicle_plate: null, p_purpose: "Repairs", p_id_number: null, p_licence_number: null })).data;
+  visit3 = (await guard.rpc("guard_request_entry", { p_unit_id: unit("1"), p_visitor_name: "Plumber", p_purpose: "Repairs", p_capture: foot })).data;
   assert.ok((await guard.rpc("gate_decide", { p_visit_id: visit3, p_approve: true, p_note: " " })).error);
   assert.ok((await t2.rpc("gate_decide", { p_visit_id: visit3, p_approve: true, p_note: "me" })).error);
   assert.equal((await guard.rpc("gate_decide", { p_visit_id: visit3, p_approve: false, p_note: "Spoke to Test unit1, not expecting anyone" })).error, null);

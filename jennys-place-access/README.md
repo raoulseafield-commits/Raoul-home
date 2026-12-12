@@ -4,9 +4,17 @@ A web app (installable on any phone) for the gate at Jenny's Place.
 
 | Who | What they do |
 | --- | --- |
-| **Administrator** | Adds units, creates and removes accounts, sees the full visitor log, ID details and photos, alerts, and the audit log. Sets how long records are kept. |
-| **Guard** | Checks visitor codes, logs visitors without a code and asks the tenant, lets visitors in and signs them out, checks resident number plates, reports incidents, panic button. |
-| **Tenant** | Creates one-time visitor codes, approves or refuses visitors waiting at the gate, sees their own unit's history, lists their vehicles. |
+| **Administrator** | Adds units, creates and removes accounts, registers domestic, garden and maintenance workers and issues their standing codes, sees the full visitor log, ID details and photos, alerts, and the audit log. Sets how long records are kept. |
+| **Guard** | For a vehicle: scans the licence disc, scans the driver's licence, then asks for the code. On foot: the code. On the way out asks for the same code. Logs visitors without a code and asks the tenant, checks resident number plates, reports incidents, panic button. |
+| **Tenant** | Creates access codes for a visitor by car, a walking visitor or a delivery (Uber, Uber Eats, Mr D, courier and so on), approves or refuses visitors waiting at the gate, sees their own unit's history, lists their vehicles. |
+
+## How the gate works
+
+- **Vehicle**: licence disc scan (number plate, make, colour), driver's licence scan (name, ID number, licence number), then the access code. The server refuses a vehicle entry that lacks any of the three. If a barcode cannot be read the guard can type the details; the log then shows "typed in" instead of "scanned".
+- **On foot**: the access code. Walking codes cannot be used for a vehicle, and vehicle codes cannot be used on foot.
+- **Leaving**: the same code again. Leaving without it needs a written reason, which is logged.
+- **Workers**: the administrator registers each worker with their working days. Their code works only on those days, in and out, and stops when the worker is deactivated or a new code is issued.
+- The driver's licence barcode is decoded on the guard's phone (`src/scan.ts`); only the name, ID number and licence number are sent to the server, into the administrator-only identity table.
 
 ## Security built in
 
@@ -37,6 +45,7 @@ npx supabase functions serve &
 cp .env.example .env.local  # fill in the local URL and anon key that `supabase start` prints
 npm run dev
 SB_ANON=<anon key> npm run test:security
+npm run test:scan   # licence disc and driver's licence readers
 npx supabase db reset && npm run test:e2e
 ```
 

@@ -1,30 +1,49 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { call, supabase, type Profile, type Unit, type Vehicle, type Visit } from "../supabase";
 import { byLabel, fmtDate, fmtTime, minutesAgo, uploadVisitPhotos, useLive } from "../lib";
-import { APPROVAL_LABEL, Btn, Empty, Field, Sheet, Shell, StatusPill, useToast } from "../ui";
+import { APPROVAL_LABEL, Btn, CATEGORY_LABEL, DAY_NAMES, Empty, Field, Sheet, Shell, StatusPill, useToast } from "../ui";
+import Scanner from "../Scanner";
 
-type PassInfo = {
-  id: string; unit_label: string; visitor_name: string; visitor_phone: string | null;
-  vehicle_plate: string | null; valid_until: string; tenant_name: string | null;
+type CodeInfo = {
+  ok: boolean; reason?: string; direction?: "in" | "out"; kind?: "pass" | "worker"; category?: string;
+  service?: string | null; unit_label?: string | null; name?: string; visitor_phone?: string | null;
+  vehicle_plate?: string | null; tenant_name?: string | null; days?: number[];
 };
 type Capture = {
-  phone: string; plate: string; idNumber: string; licenceNumber: string; purpose: string;
-  licencePhoto: File | null; visitorPhoto: File | null;
+  onFoot: boolean; plate: string; vehicleDesc: string; discScanned: boolean; discExpiry: string | null;
+  idNumber: string; licenceNumber: string; scannedName: string; licenceScanned: boolean;
+  phone: string; licencePhoto: File | null;
 };
-const emptyCapture = (): Capture => ({
-  phone: "", plate: "", idNumber: "", licenceNumber: "", purpose: "Visit", licencePhoto: null, visitorPhoto: null,
+const emptyCapture = (onFoot: boolean): Capture => ({
+  onFoot, plate: "", vehicleDesc: "", discScanned: false, discExpiry: null, idNumber: "", licenceNumber: "",
+  scannedName: "", licenceScanned: false, phone: "", licencePhoto: null,
+});
+const captureArgs = (c: Capture) => ({
+  on_foot: c.onFoot, plate: c.plate, vehicle_desc: c.vehicleDesc, disc_scanned: c.discScanned,
+  id_number: c.idNumber, licence_number: c.licenceNumber, scanned_name: c.scannedName,
+  licence_scanned: c.licenceScanned, phone: c.phone,
 });
 const PURPOSES = ["Visit", "Delivery", "Contractor", "Other"];
-const LOOKUP_ERRORS: Record<string, string> = {
-  not_found: "No such code. Check the number with the visitor.",
-  not_yet_valid: "This code is not valid yet.",
-  expired: "This code has expired.",
-  locked: "Too many wrong codes. Code entry is locked for 10 minutes. Phone the tenant instead.",
-};
+
+function codeError(res: CodeInfo): string {
+  switch (res.reason) {
+    case "not_found": return "No such code. Check the number with the visitor.";
+    case "not_yet_valid": return "This code is not valid yet.";
+    case "expired": return "This code has expired.";
+    case "locked": return "Too many wrong codes. Code entry is locked for 10 minutes. Phone the tenant instead.";
+    case "worker_inactive": return `${res.name ?? "This worker"} has been deactivated by the administrator. Do not let them in.`;
+    case "not_today": return `${res.name ?? "This worker"} is not booked for today. Their days are ${(res.days ?? []).map((d) => DAY_NAMES[d - 1]).join(", ")}.`;
+    case "already_inside": return `${res.name ?? "This person"} is already signed in. Use Leaving to sign them out.`;
+    case "not_inside": return `${res.name ?? "This person"} is not signed in, so cannot be signed out.`;
+    case "walking_code": return "This is a walking code. It cannot be used for a vehicle.";
+    case "vehicle_code": return "This code is for a visitor in a vehicle. Scan the licence disc and driver's licence.";
+    default: return "That code cannot be used.";
+  }
+}
 
 type GateData = {
   units: Unit[]; visits: Visit[]; tenants: Pick<Profile, "full_name" | "phone" | "unit_id">[];
-  expected: { unit_label: string; visitor_name: string; vehicle_plate: string | null; valid_until: string }[];
+  expected: { category: string; service: string | null; unit_label: string | null; visitor_name: string; vehicle_plate: string | null; valid_until: string | null }[];
   vehicles: Vehicle[];
 };
 
@@ -49,7 +68,7 @@ export default function Guard({ profile, onSignOut }: { profile: Profile; onSign
 
   const unitLabel = useMemo(() => {
     const map = new Map((data?.units ?? []).map((u) => [u.id, u.label]));
-    return (id: string) => map.get(id) ?? "?";
+    return (id: string | null) => (id ? map.get(id) ?? "?" : "Site");
   }, [data?.units]);
 
   const visits = data?.visits ?? [];
@@ -89,15 +108,17 @@ export default function Guard({ profile, onSignOut }: { profile: Profile; onSign
           {tab === "expected" && (
             <section>
               <h2>Expected today</h2>
-              <p className="muted">Visitors with a code for today. Still ask for the code at the gate.</p>
+              <p className="muted">People with a code for today. Still ask for the code at the gate.</p>
               {data.expected.length === 0 ? <Empty>Nobody is expected right now.</Empty> : (
                 <ul className="list">
                   {data.expected.map((e, i) => (
                     <li key={i} className="row">
-                      <div className="unit-tag">{e.unit_label}</div>
+                      <div className="unit-tag">{e.unit_label ?? "Site"}</div>
                       <div className="grow">
                         <strong>{e.visitor_name}</strong>
-                        <span className="muted">{e.vehicle_plate ?? "No vehicle given"} · until {fmtDate(e.valid_until)}</span>
+                        <span className="muted">
+                          {[CATEGORY_LABEL[e.category] ?? e.category, e.service, e.vehicle_plate, e.valid_until && `until ${fmtDate(e.valid_until)}`].filter(Boolean).join(" · ")}
+                        </span>
                       </div>
                     </li>
                   ))}
@@ -115,37 +136,19 @@ export default function Guard({ profile, onSignOut }: { profile: Profile; onSign
 // ---------------------------------------------------------------- gate tab
 
 function GateTab({ data, waiting, justDenied, unitLabel, refresh }: {
-  data: GateData; waiting: Visit[]; justDenied: Visit[]; unitLabel: (id: string) => string; refresh: () => void;
+  data: GateData; waiting: Visit[]; justDenied: Visit[]; unitLabel: (id: string | null) => string; refresh: () => void;
 }) {
   const toast = useToast();
-  const [code, setCode] = useState("");
-  const [codeError, setCodeError] = useState<string | null>(null);
-  const [pass, setPass] = useState<PassInfo | null>(null);
-  const [walkUp, setWalkUp] = useState(false);
-
-  async function checkCode() {
-    setCodeError(null);
-    const res = await call<{ ok: boolean; reason?: string; pass?: PassInfo }>("guard_lookup_pass", { p_code: code });
-    if (!res.ok) return setCodeError(LOOKUP_ERRORS[res.reason ?? ""] ?? "That code cannot be used.");
-    setPass(res.pass!);
-  }
+  const [sheet, setSheet] = useState<null | "vehicle" | "foot" | "leave">(null);
+  const done = (message: string) => { setSheet(null); toast(message); refresh(); };
 
   return (
     <>
-      <section className="card code-card">
-        <h2>Visitor has a code</h2>
-        <form onSubmit={(e) => e.preventDefault()}>
-          <input
-            className="code-input" inputMode="numeric" pattern="[0-9]*" maxLength={6} placeholder="000000"
-            aria-label="6-digit visitor code" autoComplete="off" value={code}
-            onChange={(e) => { setCode(e.target.value.replace(/\D/g, "")); setCodeError(null); }}
-          />
-          {codeError && <p className="error" role="alert">{codeError}</p>}
-          <Btn kind="primary" big type="submit" disabled={code.length !== 6} onClick={checkCode}>Check code</Btn>
-        </form>
+      <section className="gate-actions">
+        <Btn kind="primary" big onClick={() => setSheet("vehicle")}>Vehicle arriving</Btn>
+        <Btn kind="primary" big onClick={() => setSheet("foot")}>Arriving on foot</Btn>
+        <Btn big onClick={() => setSheet("leave")} className="span2">Leaving: sign out with code</Btn>
       </section>
-
-      <Btn big onClick={() => setWalkUp(true)} className="wide">Visitor without a code</Btn>
 
       <section>
         <h2>At the gate</h2>
@@ -158,46 +161,222 @@ function GateTab({ data, waiting, justDenied, unitLabel, refresh }: {
         </ul>
       </section>
 
-      {pass && (
-        <AdmitWithCode pass={pass} code={code} onClose={() => setPass(null)}
-          onDone={() => { setPass(null); setCode(""); toast(`${pass.visitor_name} let in to unit ${pass.unit_label}.`); refresh(); }} />
+      {(sheet === "vehicle" || sheet === "foot") && (
+        <Arrive onFoot={sheet === "foot"} units={data.units} onClose={() => setSheet(null)} onDone={done} />
       )}
-      {walkUp && (
-        <WalkUp units={data.units} onClose={() => setWalkUp(false)}
-          onDone={(name) => { setWalkUp(false); toast(`Request sent for ${name}.`); refresh(); }} />
-      )}
+      {sheet === "leave" && <Leave onClose={() => setSheet(null)} onDone={done} />}
     </>
   );
 }
 
-function CaptureFields({ value, onChange, needPhone }: { value: Capture; onChange: (c: Capture) => void; needPhone?: boolean }) {
-  const set = (patch: Partial<Capture>) => onChange({ ...value, ...patch });
+function CodeInput({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
+  return (
+    <input
+      className="code-input" inputMode="numeric" pattern="[0-9]*" maxLength={6} placeholder="000000"
+      aria-label={label} autoComplete="off" value={value}
+      onChange={(e) => onChange(e.target.value.replace(/\D/g, ""))}
+    />
+  );
+}
+
+/** Arrival: licence disc, driver's licence, then the code. On foot it is the code only. */
+function Arrive({ onFoot, units, onClose, onDone }: {
+  onFoot: boolean; units: Unit[]; onClose: () => void; onDone: (message: string) => void;
+}) {
+  const toast = useToast();
+  const [step, setStep] = useState<"disc" | "licence" | "code" | "nocode">(onFoot ? "code" : "disc");
+  const [c, setC] = useState<Capture>(emptyCapture(onFoot));
+  const [typing, setTyping] = useState(false);
+  const [code, setCode] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [found, setFound] = useState<CodeInfo | null>(null);
+  const set = (patch: Partial<Capture>) => setC((old) => ({ ...old, ...patch }));
+  const go = (next: typeof step) => { setTyping(false); setError(null); setStep(next); };
+
+  async function check() {
+    setError(null);
+    const res = await call<CodeInfo>("guard_lookup_code", { p_code: code });
+    if (!res.ok) return setError(codeError(res));
+    if (res.direction === "out") return setError(codeError({ ...res, ok: false, reason: "already_inside" }));
+    if (res.category === "walking" && !onFoot) return setError(codeError({ ok: false, reason: "walking_code" }));
+    if ((res.category === "visitor" || res.category === "delivery") && onFoot) return setError(codeError({ ok: false, reason: "vehicle_code" }));
+    setFound(res);
+  }
+  async function admit() {
+    const res = await call<CodeInfo & { visit_id?: string }>("guard_admit_with_code", { p_code: code, p_capture: captureArgs(c) });
+    if (!res.ok) throw new Error(codeError(res));
+    try { await uploadVisitPhotos(res.visit_id!, c.licencePhoto, null); } catch (e) { toast((e as Error).message, "error"); }
+    onDone(`${res.name} let in${res.unit_label ? ` to unit ${res.unit_label}` : ""}.`);
+  }
+
+  const steps = onFoot ? ["Code"] : ["Licence disc", "Driver's licence", "Code"];
+  const at = onFoot ? 0 : step === "disc" ? 0 : step === "licence" ? 1 : 2;
+
+  return (
+    <Sheet title={onFoot ? "Arriving on foot" : "Vehicle arriving"} onClose={onClose}>
+      {!onFoot && (
+        <ol className="wizard-steps" aria-label="Steps">
+          {steps.map((s, i) => <li key={s} className={i < at ? "done" : i === at ? "now" : ""}>{s}</li>)}
+        </ol>
+      )}
+      {!onFoot && step !== "disc" && (
+        <dl className="captured">
+          <div><dt>Vehicle</dt><dd><span className="plate-text">{c.plate}</span> {c.vehicleDesc} <em>{c.discScanned ? "scanned" : "typed in"}</em></dd></div>
+          {step !== "licence" && (
+            <div><dt>Driver</dt><dd>{c.scannedName || "Name not read"} <em>{c.licenceScanned ? "scanned" : "typed in"}</em></dd></div>
+          )}
+        </dl>
+      )}
+
+      {step === "disc" && (typing ? (
+        <>
+          <Field label="Number plate">
+            <input value={c.plate} onChange={(e) => set({ plate: e.target.value.toUpperCase(), discScanned: false })}
+              autoCapitalize="characters" autoCorrect="off" maxLength={14} className="plate" />
+          </Field>
+          <Field label="Vehicle" hint="colour and make">
+            <input value={c.vehicleDesc} onChange={(e) => set({ vehicleDesc: e.target.value })} maxLength={80} />
+          </Field>
+          <p className="muted small">Typing is recorded as "not scanned". Only use it when the disc cannot be read.</p>
+          <Btn kind="primary" big disabled={c.plate.replace(/[^A-Z0-9]/g, "").length < 2} onClick={() => go("licence")}>Next: driver's licence</Btn>
+          <Btn kind="quiet" onClick={() => setTyping(false)}>Back to scanning</Btn>
+        </>
+      ) : (
+        <>
+          <Scanner kind="disc" onResult={(d) => {
+            set({ plate: d.plate, vehicleDesc: d.description, discScanned: true, discExpiry: d.expiry });
+            go("licence");
+          }} />
+          <Btn kind="quiet" onClick={() => setTyping(true)}>Disc cannot be scanned: type it in</Btn>
+        </>
+      ))}
+
+      {step === "licence" && (typing ? (
+        <>
+          <Field label="Driver's name">
+            <input value={c.scannedName} onChange={(e) => set({ scannedName: e.target.value })} maxLength={80} autoComplete="off" />
+          </Field>
+          <Field label="ID or passport number">
+            <input value={c.idNumber} onChange={(e) => set({ idNumber: e.target.value, licenceScanned: false })} maxLength={20} autoComplete="off" />
+          </Field>
+          <Field label="Driver's licence number" hint="optional">
+            <input value={c.licenceNumber} onChange={(e) => set({ licenceNumber: e.target.value })} maxLength={20} autoComplete="off" />
+          </Field>
+          <div className="photo-row">
+            <PhotoInput label="Photo of licence card" file={c.licencePhoto} onChange={(f) => set({ licencePhoto: f })} />
+          </div>
+          <p className="muted small">Typing is recorded as "not scanned". Only use it when the card cannot be read.</p>
+          <Btn kind="primary" big disabled={!c.idNumber.trim() && !c.licenceNumber.trim()} onClick={() => go("code")}>Next: code</Btn>
+          <Btn kind="quiet" onClick={() => setTyping(false)}>Back to scanning</Btn>
+        </>
+      ) : (
+        <>
+          <Scanner kind="licence" onResult={(l) => {
+            set({ scannedName: l.name, idNumber: l.idNumber, licenceNumber: l.licenceNumber, licenceScanned: true });
+            go("code");
+          }} />
+          <Btn kind="quiet" onClick={() => setTyping(true)}>Card cannot be scanned: type it in</Btn>
+        </>
+      ))}
+
+      {step === "code" && !found && (
+        <form className="code-card" onSubmit={(e) => e.preventDefault()}>
+          <p className="muted center">Ask for the access code.</p>
+          <CodeInput value={code} onChange={(v) => { setCode(v); setError(null); }} label="6-digit access code" />
+          {error && <p className="error" role="alert">{error}</p>}
+          <Btn kind="primary" big type="submit" disabled={code.length !== 6} onClick={check}>Check code</Btn>
+          <Btn kind="quiet" onClick={() => go("nocode")}>No code: ask the tenant</Btn>
+        </form>
+      )}
+      {step === "code" && found && (
+        <>
+          <div className="verdict go">
+            <div className="unit-tag big">{found.unit_label ?? "Site"}</div>
+            <div>
+              <strong>{found.name}</strong>
+              <span>
+                {[CATEGORY_LABEL[found.category ?? ""], found.service,
+                  found.kind === "pass" ? `invited by ${found.tenant_name ?? "the tenant"}` : "registered by the administrator"].filter(Boolean).join(" · ")}
+              </span>
+            </div>
+          </div>
+          {found.vehicle_plate && !onFoot && found.vehicle_plate !== c.plate.replace(/[^A-Z0-9]/g, "") && (
+            <p className="notice">The tenant expected vehicle {found.vehicle_plate}. This one is {c.plate}.</p>
+          )}
+          <Btn kind="go" big onClick={admit}>Let in</Btn>
+          <Btn kind="quiet" onClick={() => { setFound(null); setCode(""); }}>Wrong person: try another code</Btn>
+        </>
+      )}
+
+      {step === "nocode" && (
+        <NoCode units={units} capture={c} onBack={() => go("code")}
+          onDone={(name) => onDone(`Request sent for ${name}.`)} />
+      )}
+    </Sheet>
+  );
+}
+
+function NoCode({ units, capture, onBack, onDone }: {
+  units: Unit[]; capture: Capture; onBack: () => void; onDone: (name: string) => void;
+}) {
+  const toast = useToast();
+  const [unitId, setUnitId] = useState("");
+  const [name, setName] = useState(capture.scannedName);
+  const [phone, setPhone] = useState("");
+  const [purpose, setPurpose] = useState("Visit");
+  async function send() {
+    if (!unitId) throw new Error("Choose the unit being visited.");
+    if (!name.trim()) throw new Error("Enter the visitor's name.");
+    const visitId = await call<string>("guard_request_entry", {
+      p_unit_id: unitId, p_visitor_name: name, p_purpose: purpose, p_capture: captureArgs({ ...capture, phone }),
+    });
+    try { await uploadVisitPhotos(visitId, capture.licencePhoto, null); } catch (e) { toast((e as Error).message, "error"); }
+    onDone(name.trim());
+  }
   return (
     <>
-      <Field label="Cellphone number" hint={needPhone ? undefined : "optional"}>
-        <input type="tel" inputMode="tel" value={value.phone} onChange={(e) => set({ phone: e.target.value })} maxLength={20} />
+      <Field label="Unit being visited">
+        <select value={unitId} onChange={(e) => setUnitId(e.target.value)}>
+          <option value="">Choose unit…</option>
+          {units.map((u) => <option key={u.id} value={u.id}>Unit {u.label}</option>)}
+        </select>
       </Field>
-      <Field label="Vehicle registration" hint="leave empty if on foot">
-        <input value={value.plate} onChange={(e) => set({ plate: e.target.value.toUpperCase() })}
-          autoCapitalize="characters" autoCorrect="off" maxLength={14} className="plate" />
+      <Field label="Visitor's name">
+        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} autoComplete="off" />
+      </Field>
+      <Field label="Cellphone number" hint="optional">
+        <input type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={20} />
       </Field>
       <div className="chips" role="group" aria-label="Reason for visit">
         {PURPOSES.map((p) => (
-          <button type="button" key={p} className={"chip" + (value.purpose === p ? " on" : "")} onClick={() => set({ purpose: p })}>{p}</button>
+          <button type="button" key={p} className={"chip" + (purpose === p ? " on" : "")} onClick={() => setPurpose(p)}>{p}</button>
         ))}
       </div>
-      <Field label="ID or passport number">
-        <input value={value.idNumber} onChange={(e) => set({ idNumber: e.target.value })} maxLength={20} autoComplete="off" />
-      </Field>
-      <Field label="Driver's licence number" hint="optional">
-        <input value={value.licenceNumber} onChange={(e) => set({ licenceNumber: e.target.value })} maxLength={20} autoComplete="off" />
-      </Field>
-      <div className="photo-row">
-        <PhotoInput label="Photo of licence card" file={value.licencePhoto} onChange={(f) => set({ licencePhoto: f })} />
-        <PhotoInput label="Photo of visitor or vehicle" file={value.visitorPhoto} onChange={(f) => set({ visitorPhoto: f })} />
-      </div>
-      <p className="muted small">ID details and photos are stored securely. Only the administrator can see them.</p>
+      <Btn kind="primary" big onClick={send}>Ask the tenant</Btn>
+      <Btn kind="quiet" onClick={onBack}>Back to code</Btn>
     </>
+  );
+}
+
+function Leave({ onClose, onDone }: { onClose: () => void; onDone: (message: string) => void }) {
+  const [code, setCode] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  async function signOut() {
+    setError(null);
+    const res = await call<CodeInfo>("guard_exit_with_code", { p_code: code });
+    if (!res.ok) return setError(codeError(res));
+    onDone(`${res.name} signed out.`);
+  }
+  return (
+    <Sheet title="Leaving" onClose={onClose}>
+      <form className="code-card" onSubmit={(e) => e.preventDefault()}>
+        <p className="muted center">Ask for the same code they used to come in.</p>
+        <CodeInput value={code} onChange={(v) => { setCode(v); setError(null); }} label="6-digit exit code" />
+        {error && <p className="error" role="alert">{error}</p>}
+        <Btn kind="primary" big type="submit" disabled={code.length !== 6} onClick={signOut}>Sign out</Btn>
+      </form>
+      <p className="muted small center">Lost the code? Find the person under On site and sign them out with a reason.</p>
+    </Sheet>
   );
 }
 
@@ -210,65 +389,6 @@ function PhotoInput({ label, file, onChange }: { label: string; file: File | nul
       {preview ? <img src={preview} alt="" /> : <span className="photo-plus" aria-hidden="true">+</span>}
       <span>{file ? "Retake" : label}</span>
     </label>
-  );
-}
-
-function AdmitWithCode({ pass, code, onClose, onDone }: { pass: PassInfo; code: string; onClose: () => void; onDone: () => void }) {
-  const toast = useToast();
-  const [c, setC] = useState<Capture>({ ...emptyCapture(), phone: pass.visitor_phone ?? "", plate: pass.vehicle_plate ?? "" });
-  async function admit() {
-    const res = await call<{ ok: boolean; reason?: string; visit_id?: string }>("guard_admit_with_pass", {
-      p_code: code, p_visitor_phone: c.phone, p_vehicle_plate: c.plate, p_id_number: c.idNumber,
-      p_licence_number: c.licenceNumber, p_purpose: c.purpose,
-    });
-    if (!res.ok) throw new Error(LOOKUP_ERRORS[res.reason ?? ""] ?? "That code cannot be used.");
-    try { await uploadVisitPhotos(res.visit_id!, c.licencePhoto, c.visitorPhoto); } catch (e) { toast((e as Error).message, "error"); }
-    onDone();
-  }
-  return (
-    <Sheet title="Code is valid" onClose={onClose}>
-      <div className="verdict go">
-        <div className="unit-tag big">{pass.unit_label}</div>
-        <div>
-          <strong>{pass.visitor_name}</strong>
-          <span>Invited by {pass.tenant_name ?? "the tenant"} · unit {pass.unit_label}</span>
-        </div>
-      </div>
-      <CaptureFields value={c} onChange={setC} />
-      <Btn kind="go" big onClick={admit}>Let in</Btn>
-    </Sheet>
-  );
-}
-
-function WalkUp({ units, onClose, onDone }: { units: Unit[]; onClose: () => void; onDone: (name: string) => void }) {
-  const toast = useToast();
-  const [unitId, setUnitId] = useState("");
-  const [name, setName] = useState("");
-  const [c, setC] = useState<Capture>(emptyCapture());
-  async function send() {
-    if (!unitId) throw new Error("Choose the unit being visited.");
-    if (!name.trim()) throw new Error("Enter the visitor's name.");
-    const visitId = await call<string>("guard_request_entry", {
-      p_unit_id: unitId, p_visitor_name: name, p_visitor_phone: c.phone, p_vehicle_plate: c.plate,
-      p_purpose: c.purpose, p_id_number: c.idNumber, p_licence_number: c.licenceNumber,
-    });
-    try { await uploadVisitPhotos(visitId, c.licencePhoto, c.visitorPhoto); } catch (e) { toast((e as Error).message, "error"); }
-    onDone(name.trim());
-  }
-  return (
-    <Sheet title="Visitor without a code" onClose={onClose}>
-      <Field label="Unit being visited">
-        <select value={unitId} onChange={(e) => setUnitId(e.target.value)}>
-          <option value="">Choose unit…</option>
-          {units.map((u) => <option key={u.id} value={u.id}>Unit {u.label}</option>)}
-        </select>
-      </Field>
-      <Field label="Visitor's name">
-        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} autoComplete="off" />
-      </Field>
-      <CaptureFields value={c} onChange={setC} />
-      <Btn kind="primary" big onClick={send}>Ask the tenant</Btn>
-    </Sheet>
   );
 }
 
@@ -343,8 +463,11 @@ function WaitingCard({ visit, unit, tenants, refresh }: {
 
 // ---------------------------------------------------------------- on site
 
-function OnSiteTab({ visits, unitLabel, refresh }: { visits: Visit[]; unitLabel: (id: string) => string; refresh: () => void }) {
+function OnSiteTab({ visits, unitLabel, refresh }: { visits: Visit[]; unitLabel: (id: string | null) => string; refresh: () => void }) {
+  const toast = useToast();
   const [q, setQ] = useState("");
+  const [leaving, setLeaving] = useState<Visit | null>(null);
+  const [note, setNote] = useState("");
   const needle = q.trim().toUpperCase();
   const shown = visits.filter(
     (v) => !needle || v.visitor_name.toUpperCase().includes(needle) || (v.vehicle_plate ?? "").includes(needle.replace(/\s/g, "")) || unitLabel(v.unit_id).toUpperCase() === needle,
@@ -352,20 +475,36 @@ function OnSiteTab({ visits, unitLabel, refresh }: { visits: Visit[]; unitLabel:
   return (
     <section>
       <h2>On site now</h2>
-      <input type="search" placeholder="Search name, plate or unit" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search visitors on site" />
-      {shown.length === 0 ? <Empty>{visits.length ? "No match." : "No visitors on site."}</Empty> : (
+      <input type="search" placeholder="Search name, plate or unit" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search people on site" />
+      {shown.length === 0 ? <Empty>{visits.length ? "No match." : "Nobody is signed in."}</Empty> : (
         <ul className="list">
           {shown.map((v) => (
             <li key={v.id} className="card row">
               <div className="unit-tag">{unitLabel(v.unit_id)}</div>
               <div className="grow">
                 <strong>{v.visitor_name}</strong>
-                <span className="muted">{[v.vehicle_plate, `in ${fmtTime(v.entry_at)}`, minutesAgo(v.entry_at!)].filter(Boolean).join(" · ")}</span>
+                <span className="muted">
+                  {[CATEGORY_LABEL[v.category ?? ""], v.vehicle_plate ?? (v.on_foot ? "on foot" : null), `in ${fmtTime(v.entry_at)}`, minutesAgo(v.entry_at!)].filter(Boolean).join(" · ")}
+                </span>
               </div>
-              <Btn kind="primary" onClick={async () => { await call("guard_exit", { p_visit_id: v.id }); refresh(); }}>Sign out</Btn>
+              <Btn kind="quiet" onClick={() => { setNote(""); setLeaving(v); }}>No code</Btn>
             </li>
           ))}
         </ul>
+      )}
+      <p className="muted small">People leaving give their code under Gate, Leaving. Use "No code" only when the code is lost.</p>
+      {leaving && (
+        <Sheet title={`Sign out ${leaving.visitor_name} without a code`} onClose={() => setLeaving(null)}>
+          <Field label="Why is there no code?" hint="this is recorded">
+            <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder="e.g. lost the message, phone flat" />
+          </Field>
+          <Btn kind="primary" big onClick={async () => {
+            await call("guard_exit", { p_visit_id: leaving.id, p_note: note });
+            toast(`${leaving.visitor_name} signed out.`);
+            setLeaving(null);
+            refresh();
+          }}>Sign out</Btn>
+        </Sheet>
       )}
     </section>
   );
@@ -373,7 +512,7 @@ function OnSiteTab({ visits, unitLabel, refresh }: { visits: Visit[]; unitLabel:
 
 // ---------------------------------------------------------------- more
 
-function MoreTab({ data, visits, unitLabel }: { data: GateData; visits: Visit[]; unitLabel: (id: string) => string }) {
+function MoreTab({ data, visits, unitLabel }: { data: GateData; visits: Visit[]; unitLabel: (id: string | null) => string }) {
   const toast = useToast();
   const [plate, setPlate] = useState("");
   const [note, setNote] = useState("");

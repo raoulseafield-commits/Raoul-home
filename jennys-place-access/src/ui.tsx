@@ -149,3 +149,9 @@ export function StatusPill({ status }: { status: string }) {
 export const APPROVAL_LABEL: Record<string, string> = {
   code: "visitor code", tenant_app: "tenant in app", phone: "tenant by phone", admin: "administrator",
 };
+export const CATEGORY_LABEL: Record<string, string> = {
+  visitor: "Visitor by car", walking: "Walking visitor", delivery: "Delivery", domestic: "Domestic worker",
+  garden: "Garden service", maintenance: "Maintenance", no_code: "No code",
+};
+/** Monday first, matching the day numbers 1 to 7 stored for workers. */
+export const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];

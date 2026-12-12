@@ -3,7 +3,8 @@
 import { createRequire } from "node:module";
 import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { pdf417Png, SAMPLE_DISC } from "./barcode.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const APP = process.env.APP_URL ?? "http://127.0.0.1:5173";
@@ -12,7 +13,11 @@ const SHOTS = process.env.SHOTS ?? "test-results";
 mkdirSync(SHOTS, { recursive: true });
 execFileSync("psql", [DB, "-q", "-v", "username=admin", "-v", "password=Temp-Admin-1234", "-f", "supabase/bootstrap_admin.sql"]);
 
-const browser = await chromium.launch();
+const DISC = `${SHOTS}/sample-disc.png`;
+writeFileSync(DISC, await pdf417Png(SAMPLE_DISC));
+
+// a stand-in camera, so the scanner view opens the way it does on a phone
+const browser = await chromium.launch({ args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] });
 const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 const errors = [];
 async function open(opts) {
@@ -74,56 +79,125 @@ assert.match(guardPw, /^\S{12}$/);
 await shot(admin, "03-admin-people");
 step("admin creates a guard and a tenant, each with a one-time temporary password");
 
-// ---- tenant creates a code
+// ---- admin registers a domestic worker
+await admin.getByRole("button", { name: "Workers" }).click();
+await admin.getByRole("button", { name: "Register a worker" }).click();
+const wsheet = admin.getByRole("dialog");
+await wsheet.getByLabel("Full name").fill("Nomsa Zulu");
+await wsheet.getByLabel("Works for unit").selectOption({ label: "Unit 4" });
+for (const d of ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]) await wsheet.getByRole("button", { name: d, exact: true }).click();
+await wsheet.getByRole("button", { name: "Register and create code" }).click();
+const workerCode = (await admin.locator(".code-show").innerText()).trim();
+assert.match(workerCode, /^\d{6}$/);
+await shot(admin, "03b-admin-worker-code");
+await admin.getByRole("button", { name: "Close" }).click();
+await admin.locator("main").getByText("Nomsa Zulu", { exact: true }).waitFor();
+step("admin registers a domestic worker for unit 4 and gets her standing code");
+
+// ---- tenant creates codes
 const tenant = await open(phone);
 await signIn(tenant, "unit4", tenantPw, "Naledi-home-2026");
 await tenant.getByText("Nobody is waiting at the gate").waitFor();
-await tenant.getByRole("button", { name: "Invite a visitor" }).click();
-await tenant.getByRole("button", { name: "New visitor code" }).click();
+await tenant.getByRole("button", { name: "Create an access code" }).click();
+await tenant.getByText("Nomsa Zulu").waitFor();
+await tenant.getByRole("button", { name: "New access code" }).click();
 await tenant.getByLabel("Visitor's name").fill("Thabo Mokoena");
 await tenant.getByLabel(/^Vehicle registration/).fill("CA 123-456");
+await shot(tenant, "04a-tenant-new-code");
 await tenant.getByRole("button", { name: "Create code" }).click();
 const code = (await tenant.locator(".code-show").innerText()).trim();
 assert.match(code, /^\d{6}$/);
 await shot(tenant, "04-tenant-code");
 await tenant.getByRole("button", { name: "Close" }).click();
-step("tenant creates a visitor code: " + code.replace(/\d{3}$/, "***"));
+await tenant.getByRole("button", { name: "New access code" }).click();
+await tenant.getByRole("button", { name: "Delivery or lift" }).click();
+await tenant.getByLabel("Service").selectOption("Uber Eats");
+await tenant.getByRole("button", { name: "Create code" }).click();
+await tenant.getByText("Delivery · Uber Eats").waitFor();
+await tenant.getByRole("button", { name: "Close" }).click();
+await tenant.getByRole("button", { name: "New access code" }).click();
+await tenant.getByRole("button", { name: "Walking visitor" }).click();
+await tenant.getByLabel("Visitor's name").fill("Gogo Dlamini");
+await tenant.getByRole("button", { name: "Create code" }).click();
+const walkCode = (await tenant.locator(".code-show").innerText()).trim();
+await tenant.getByRole("button", { name: "Close" }).click();
+await shot(tenant, "04b-tenant-codes");
+step("tenant sees the unit's domestic worker and creates car, delivery and walking codes");
 
-// ---- guard at the gate
-const guard = await open(phone);
+// ---- guard at the gate: disc, licence, code
+const guard = await open({ ...phone, permissions: ["camera"] });
 await signIn(guard, "sipho", guardPw, "Gate-duty-2026x");
-await guard.getByText("Visitor has a code").waitFor();
+await guard.getByRole("button", { name: "Vehicle arriving" }).waitFor();
 await guard.getByRole("button", { name: /^Expected/ }).click();
 await guard.getByText("Thabo Mokoena").waitFor();
-assert.ok(!(await guard.locator("main").innerText()).includes(code), "the guard's expected list must not show codes");
+await guard.getByText("Nomsa Zulu").waitFor();
+const expected = await guard.locator("main").innerText();
+assert.ok(!expected.includes(code) && !expected.includes(workerCode), "the guard's expected list must not show codes");
 await guard.getByRole("button", { name: /^Gate/ }).click();
-await guard.getByLabel("6-digit visitor code").fill(code === "111111" ? "222222" : "111111");
-await guard.getByRole("button", { name: "Check code" }).click();
-await guard.getByText("No such code").waitFor();
-await guard.getByLabel("6-digit visitor code").fill(code);
 await shot(guard, "05-guard-gate");
-await guard.getByRole("button", { name: "Check code" }).click();
-await guard.getByText("Code is valid").waitFor();
-const admitSheet = guard.getByRole("dialog");
-assert.equal(await admitSheet.getByLabel(/^Vehicle registration/).inputValue(), "CA123456");
-await admitSheet.getByLabel("ID or passport number").fill("9001015009087");
-await admitSheet.locator('input[type="file"]').first().setInputFiles("public/icon-512.png");
+await guard.getByRole("button", { name: "Vehicle arriving" }).click();
+const arrive = guard.getByRole("dialog");
+await arrive.locator(".scanner-view.scanning").waitFor({ timeout: 15000 });
+await shot(guard, "05a-guard-scan-disc");
+await arrive.getByLabel("Photo of the licence disc barcode").setInputFiles("public/icon-512.png");
+await arrive.getByText("No barcode found in that photo").waitFor();
+await arrive.getByLabel("Photo of the licence disc barcode").setInputFiles(DISC);
+await arrive.getByText("CA123456").waitFor();
+await arrive.getByText("White VOLKSWAGEN POLO").waitFor();
+await arrive.getByLabel("Photo of the driver's licence barcode").setInputFiles(DISC);
+await arrive.getByText("That barcode is not a South African driver's licence").waitFor();
+await arrive.getByRole("button", { name: "Card cannot be scanned: type it in" }).click();
+await arrive.getByLabel("Driver's name").fill("T Mokoena");
+await arrive.getByLabel("ID or passport number").fill("9001015009087");
+await arrive.locator('.photo input[type="file"]').setInputFiles("public/icon-512.png");
+await arrive.getByRole("button", { name: "Next: code" }).click();
+await arrive.getByLabel("6-digit access code").fill(code === "111111" ? "222222" : "111111");
+await arrive.getByRole("button", { name: "Check code" }).click();
+await arrive.getByText("No such code").waitFor();
+await arrive.getByLabel("6-digit access code").fill(walkCode);
+await arrive.getByRole("button", { name: "Check code" }).click();
+await arrive.getByText("This is a walking code").waitFor();
+await arrive.getByLabel("6-digit access code").fill(code);
+await arrive.getByRole("button", { name: "Check code" }).click();
+await arrive.getByText("invited by Naledi Khumalo").waitFor();
 await shot(guard, "06-guard-code-valid");
-await admitSheet.getByRole("button", { name: "Let in" }).click();
+await arrive.getByRole("button", { name: "Let in" }).click();
 await guard.getByText("Thabo Mokoena let in to unit 4.").waitFor();
+step("guard scans the licence disc, records the driver's licence, rejects wrong codes, lets the visitor in");
+
+await guard.getByRole("button", { name: "Arriving on foot" }).click();
+await arrive.getByLabel("6-digit access code").fill(code);
+await arrive.getByRole("button", { name: "Check code" }).click();
+await arrive.getByText("Thabo Mokoena is already signed in").waitFor();
+await arrive.getByLabel("6-digit access code").fill(workerCode);
+await arrive.getByRole("button", { name: "Check code" }).click();
+await arrive.getByText("Domestic worker · registered by the administrator").waitFor();
+await shot(guard, "06b-guard-worker");
+await arrive.getByRole("button", { name: "Let in" }).click();
+await guard.getByText("Nomsa Zulu let in to unit 4.").waitFor();
 await guard.getByRole("button", { name: /^On site/ }).click();
 await guard.locator("main").getByText("Thabo Mokoena", { exact: true }).waitFor();
-step("guard rejects a wrong code, accepts the right one, records ID and photo, lets the visitor in");
+await guard.locator("main").getByText("Nomsa Zulu", { exact: true }).waitFor();
+step("domestic worker comes in on foot with her standing code");
 
-// ---- walk-up, approved live by the tenant
 await guard.getByRole("button", { name: /^Gate/ }).click();
-await guard.getByRole("button", { name: "Visitor without a code" }).click();
-const walk = guard.getByRole("dialog");
-await walk.getByLabel("Unit being visited").selectOption({ label: "Unit 4" });
-await walk.getByLabel("Visitor's name").fill("Courier Guy");
-await walk.getByRole("button", { name: "Delivery" }).click();
-await walk.getByLabel(/^Vehicle registration/).fill("ND 55 GP");
-await walk.getByRole("button", { name: "Ask the tenant" }).click();
+await guard.getByRole("button", { name: "Leaving: sign out with code" }).click();
+await arrive.getByLabel("6-digit exit code").fill(walkCode);
+await arrive.getByRole("button", { name: "Sign out" }).click();
+await arrive.getByText("Gogo Dlamini is not signed in").waitFor();
+await arrive.getByLabel("6-digit exit code").fill(code);
+await shot(guard, "06c-guard-leaving");
+await arrive.getByRole("button", { name: "Sign out" }).click();
+await guard.getByText("Thabo Mokoena signed out.").waitFor();
+step("the same code signs the visitor out; a code that never came in is refused");
+
+// ---- visitor without a code, approved live by the tenant
+await guard.getByRole("button", { name: "Arriving on foot" }).click();
+await arrive.getByRole("button", { name: "No code: ask the tenant" }).click();
+await arrive.getByLabel("Unit being visited").selectOption({ label: "Unit 4" });
+await arrive.getByLabel("Visitor's name").fill("Courier Guy");
+await arrive.getByRole("button", { name: "Delivery" }).click();
+await arrive.getByRole("button", { name: "Ask the tenant" }).click();
 await guard.getByText("Waiting for answer").waitFor();
 await guard.getByRole("link", { name: "Call Naledi Khumalo" }).waitFor();
 await shot(guard, "07-guard-waiting");
@@ -138,13 +212,14 @@ await guard.getByText("Approved by tenant in app").waitFor({ timeout: 10000 });
 await shot(guard, "09-guard-approved");
 await guard.getByRole("button", { name: "Let in" }).click();
 await guard.getByText("No visitors waiting.").waitFor();
-step("walk-up visitor: request reaches the tenant live, approval reaches the guard live");
+step("visitor without a code: request reaches the tenant live, approval reaches the guard live");
 
-// ---- refusal by phone, sign-out, panic
-await guard.getByRole("button", { name: "Visitor without a code" }).click();
-await walk.getByLabel("Unit being visited").selectOption({ label: "Unit 7" });
-await walk.getByLabel("Visitor's name").fill("Unknown Salesman");
-await walk.getByRole("button", { name: "Ask the tenant" }).click();
+// ---- refusal by phone, sign-out without a code, panic
+await guard.getByRole("button", { name: "Arriving on foot" }).click();
+await arrive.getByRole("button", { name: "No code: ask the tenant" }).click();
+await arrive.getByLabel("Unit being visited").selectOption({ label: "Unit 7" });
+await arrive.getByLabel("Visitor's name").fill("Unknown Salesman");
+await arrive.getByRole("button", { name: "Ask the tenant" }).click();
 await guard.getByText("No tenant is registered on the app for this unit").waitFor();
 await guard.getByRole("button", { name: "Tenant said no" }).click();
 await guard.getByLabel(/^Who did you speak to/).fill("Mrs Peters, unit 7");
@@ -152,13 +227,15 @@ await guard.getByRole("button", { name: "Record refusal" }).click();
 await guard.getByText("Entry refused. Do not open the gate.").waitFor();
 
 await guard.getByRole("button", { name: /^On site/ }).click();
-await guard.getByRole("button", { name: "Sign out" }).nth(1).click();
-await guard.locator("li.card").nth(1).waitFor({ state: "detached" });
 await shot(guard, "10-guard-on-site");
+await guard.locator("li.card", { hasText: "Courier Guy" }).getByRole("button", { name: "No code" }).click();
+await arrive.getByLabel(/^Why is there no code/).fill("Delivery driver, no code issued");
+await arrive.getByRole("button", { name: "Sign out" }).click();
+await guard.getByText("Courier Guy signed out.").waitFor();
 await guard.getByRole("button", { name: "Panic" }).click();
 await guard.getByRole("button", { name: "Send panic alert" }).click();
 await guard.getByText("Panic alert sent.").waitFor();
-step("guard records a phone refusal, signs a visitor out, sends a panic alert");
+step("guard records a phone refusal, signs a visitor out without a code (with a reason), sends a panic alert");
 
 // ---- admin sees everything
 await admin.getByRole("button", { name: /Panic alert from the gate/ }).waitFor({ timeout: 25000 });
@@ -168,8 +245,11 @@ await admin.getByRole("button", { name: /Panic alert from the gate/ }).click();
 await admin.getByRole("button", { name: "Mark as seen" }).click();
 await admin.getByText("Seen", { exact: true }).waitFor();
 await admin.getByRole("button", { name: "Visitors" }).click();
-await admin.getByText("3 visits").waitFor();
+await admin.getByText("4 visits").waitFor();
 await admin.locator("main").getByText("Thabo Mokoena", { exact: true }).click();
+await admin.getByText("CA123456 · White VOLKSWAGEN POLO").waitFor();
+assert.equal(await admin.locator("dl.facts div", { hasText: "Licence disc" }).locator("dd").innerText(), "Scanned");
+assert.equal(await admin.locator("dl.facts div", { hasText: "Driver's licence" }).locator("dd").innerText(), "Typed in");
 await admin.getByRole("button", { name: "Show ID details and photos" }).click();
 await admin.getByText("9001015009087").waitFor();
 await admin.getByRole("img", { name: "Licence card" }).waitFor();
@@ -193,6 +273,7 @@ step("deactivating the guard signs him out and blocks sign-in");
 // ---- tenant history + account
 await tenant.getByRole("button", { name: "History" }).click();
 await tenant.locator("main").getByText("Courier Guy", { exact: true }).waitFor();
+await tenant.locator("main").getByText("Nomsa Zulu", { exact: true }).waitFor();
 assert.ok(!(await tenant.locator("main").innerText()).includes("Unknown Salesman"), "tenant must not see other units' visitors");
 await tenant.getByRole("button", { name: "Account" }).click();
 await tenant.getByLabel("Number plate").fill("cy 99 zz gp");

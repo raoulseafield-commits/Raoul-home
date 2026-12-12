@@ -16,7 +16,10 @@ export type Profile = {
 export type Unit = { id: string; label: string; notes: string | null; active: boolean };
 export type VisitStatus = "pending" | "approved" | "denied" | "on_site" | "exited" | "cancelled";
 export type Visit = {
-  id: string; unit_id: string; pass_id: string | null; visitor_name: string; visitor_phone: string | null;
+  id: string; unit_id: string | null; pass_id: string | null; worker_id: string | null;
+  category: string | null; service: string | null; on_foot: boolean; vehicle_desc: string | null;
+  disc_scanned: boolean; licence_scanned: boolean; exit_note: string | null;
+  visitor_name: string; visitor_phone: string | null;
   vehicle_plate: string | null; purpose: string | null; status: VisitStatus;
   approval: "code" | "tenant_app" | "phone" | "admin" | null; decided_by: string | null;
   decided_at: string | null; decision_note: string | null; guard_id: string | null;
@@ -24,8 +27,14 @@ export type Visit = {
 };
 export type Pass = {
   id: string; unit_id: string; visitor_name: string; visitor_phone: string | null; vehicle_plate: string | null;
+  category: "visitor" | "walking" | "delivery"; service: string | null;
   code: string; valid_from: string; valid_until: string; status: "active" | "used" | "cancelled";
   used_at: string | null; created_at: string;
+};
+export type WorkerKind = "domestic" | "garden" | "maintenance";
+export type Worker = {
+  id: string; kind: WorkerKind; full_name: string; phone: string | null; id_number: string | null;
+  company: string | null; unit_id: string | null; days: number[]; code: string; active: boolean;
 };
 export type Vehicle = { id: string; unit_id: string; plate: string; description: string | null };
 export type Incident = {
