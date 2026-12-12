@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { LOGIN_DOMAIN, supabase } from "../supabase";
+import { Recover } from "../Recovery";
 
 export default function Login({ notice, clearNotice }: { notice: string | null; clearNotice: () => void }) {
   const [username, setUsername] = useState("");
@@ -8,6 +9,8 @@ export default function Login({ notice, clearNotice }: { notice: string | null; 
   const [busy, setBusy] = useState(false);
   const [fails, setFails] = useState(0);
   const [lockedUntil, setLockedUntil] = useState(0);
+  const [recovering, setRecovering] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -28,7 +31,7 @@ export default function Login({ notice, clearNotice }: { notice: string | null; 
     setError(
       /fetch|network/i.test(error.message)
         ? "No connection. Check the signal and try again."
-        : "Wrong username or password. If you forgot your password, ask the administrator to reset it.",
+        : "Wrong username or password.",
     );
   }
 
@@ -37,10 +40,13 @@ export default function Login({ notice, clearNotice }: { notice: string | null; 
       <div className="login-band">
         <h1 className="sr-only">Jenny's Place</h1>
       </div>
+      {recovering ? (
+        <Recover onBack={() => setRecovering(false)} onDone={(m) => { setDone(m); setError(null); setPassword(""); setRecovering(false); }} />
+      ) : (
       <form onSubmit={submit} className="login-card">
         <p className="eyebrow">Access Control</p>
         <h2>Sign in</h2>
-        {notice && <p className="notice">{notice}</p>}
+        {(done ?? notice) && <p className="notice">{done ?? notice}</p>}
         <label className="field">
           <span className="field-label">Username</span>
           <input value={username} onChange={(e) => setUsername(e.target.value)} autoCapitalize="none"
@@ -53,7 +59,9 @@ export default function Login({ notice, clearNotice }: { notice: string | null; 
         </label>
         {error && <p className="error" role="alert">{error}</p>}
         <button className="btn primary big" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
+        <button type="button" className="btn quiet" onClick={() => { setDone(null); setRecovering(true); }}>Forgot your password?</button>
       </form>
+      )}
       <p className="muted small login-foot">
         Your username and one-time password come from the complex administrator. Residents create access codes
         for visitors here; the gate checks every code on the way in and out.

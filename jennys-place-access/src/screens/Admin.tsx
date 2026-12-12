@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { ContactAdmin } from "../Contacts";
+import { RecoveryCard, useRecoveryStatus } from "../Recovery";
 import { FaceEditor, WorkerCard as GateCard } from "../Pass";
 import { call, friendly, invoke, supabase, type Incident, type Notice, type Profile, type Role, type Unit, type Visit, type Worker, type WorkerKind } from "../supabase";
 import { byLabel, downloadCsv, fmtDateTime, fmtTime, minutesAgo, saDate, useLive } from "../lib";
@@ -94,8 +95,15 @@ function Overview({ data, maps }: { data: AdminData; maps: Maps }) {
     ["Refused today", data.visits.filter((v) => v.status === "denied" && isToday(v.created_at)).length],
   ] as const;
   const setup = data.units.length === 0 || data.people.length <= 1;
+  const recovery = useRecoveryStatus().status;
   return (
     <>
+      {recovery?.left === 0 && (
+        <section className="card warn">
+          <h2>Protect this account</h2>
+          <p>You have no recovery codes. If you forget your password you will be locked out. Make them under <strong>More</strong>, then <strong>Settings</strong>.</p>
+        </section>
+      )}
       {setup && (
         <section className="card calm">
           <h2>Finish setting up</h2>
@@ -721,7 +729,8 @@ const ACTION_LABEL: Record<string, string> = {
   "banned.stopped": "Banned vehicle or person stopped at the gate",
   "incident.sos": "Sent an SOS", "notice.posted": "Posted a message", "notice.deleted": "Deleted a message",
   "incident.panic": "Sent a panic alert", "incident.incident": "Reported an incident", "incident.acknowledged": "Marked an alert as seen",
-  "identity.viewed": "Opened a visitor's ID details", "user.created": "Created an account", "user.password_reset": "Reset a password",
+  "identity.viewed": "Opened a visitor's ID details", "recovery.codes_made": "Made new recovery codes", "recovery.used": "Chose a new password with a recovery code",
+  "recovery.failed": "Wrong recovery code tried", "user.created": "Created an account", "user.password_reset": "Reset a password",
   "user.activated": "Reactivated an account", "user.deactivated": "Deactivated an account", "user.updated": "Edited an account",
   "user.deleted": "Deleted an account", "password.changed": "Changed own password", "units.insert": "Added a unit",
   "units.update": "Changed a unit", "units.delete": "Deleted a unit", "settings.update": "Changed a setting",
@@ -910,6 +919,7 @@ function Settings({ profile, reload }: { profile: Profile; reload: () => void })
           }}>Delete expired records now</Btn>
         </div>
       </section>
+      <RecoveryCard />
       <Account profile={profile} reload={reload} />
     </>
   );

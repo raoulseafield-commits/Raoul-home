@@ -42,6 +42,12 @@ No extra hardware is needed: the guard's phone camera does the checking.
 - **Worker gate card.** An admin opens Workers, picks a worker and taps "Show gate card", then saves it as a picture to send or print. Scanning it does the same as typing the worker's code, so it only works on the worker's days.
 - **Photo check.** An admin adds a photo of each resident (People) and worker (Workers). Only admins and guards can see the photos; the guard compares the photo with the person at the gate.
 
+## Forgotten passwords
+
+- **Residents and guards:** an administrator opens People, picks the person and taps "Reset password". They get a temporary password and must choose their own at next sign-in.
+- **Administrators:** under Settings, "If you forget your password" makes eight one-time recovery codes. Keep them somewhere safe that is not the phone. On the sign-in screen, "Forgot your password?" takes the username, one code and a new password. Five wrong tries lock the username for an hour, and every use is in the audit log.
+- A second administrator account is a good backup: either administrator can reset the other.
+
 ## Security built in
 
 - Nobody can sign themselves up. Only the administrator creates accounts, each with a one-time temporary password that must be replaced at first sign-in.

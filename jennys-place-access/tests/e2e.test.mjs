@@ -427,6 +427,36 @@ await tenant.getByText("CY99ZZGP").waitFor();
 await shot(tenant, "14-tenant-account");
 step("tenant sees only their own unit's history and can register a vehicle");
 
+// ---- the administrator forgets the password and gets back in with a recovery code
+await nav(admin, "Overview");
+await admin.getByText("You have no recovery codes.").waitFor();
+await nav(admin, "Settings");
+await admin.getByRole("button", { name: "Make recovery codes" }).click();
+await admin.getByRole("list", { name: "Your new recovery codes" }).getByRole("listitem").nth(7).waitFor();
+const codes = await admin.getByRole("list", { name: "Your new recovery codes" }).getByRole("listitem").allInnerTexts();
+assert.equal(codes.length, 8);
+await admin.getByRole("list", { name: "Your new recovery codes" }).scrollIntoViewIfNeeded();
+await shot(admin, "15-admin-recovery-codes");
+await admin.getByRole("button", { name: "I have saved them" }).click();
+await admin.getByText("8 unused codes left.").waitFor();
+await admin.getByRole("button", { name: "Sign out" }).click();
+await admin.getByRole("button", { name: "Forgot your password?" }).click();
+await admin.getByLabel("Administrator username").fill("admin");
+await admin.getByLabel(/^Recovery code/).fill("aaaaa-22222");
+await admin.getByLabel(/^New password at least/).fill("Forgot-it-2026-again");
+await admin.getByLabel("New password again").fill("Forgot-it-2026-again");
+await admin.getByRole("button", { name: "Change password" }).click();
+await admin.getByText("do not match. Each code works once.").waitFor();
+await admin.getByLabel(/^Recovery code/).fill(codes[2]);
+await shot(admin, "16-forgot-password");
+await admin.getByRole("button", { name: "Change password" }).click();
+await admin.getByText("You have 7 recovery codes left.").waitFor();
+await signIn(admin, "admin", "Gatehouse-2026-keys");
+await admin.getByText("Wrong username or password").waitFor();
+await signIn(admin, "admin", "Forgot-it-2026-again");
+await admin.getByRole("heading", { name: "Overview" }).waitFor();
+step("admin saves recovery codes, forgets the password, and gets back in with one code");
+
 await browser.close();
 assert.deepEqual(errors, [], "browser errors");
 console.log("\nEnd-to-end run passed. Screenshots in " + SHOTS);

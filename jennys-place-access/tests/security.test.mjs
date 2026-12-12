@@ -616,4 +616,46 @@ await check("purge removes old ID data and photos, keeps the visit log; tenants 
   assert.ok((await admin.storage.from("visit-photos").download(`${visit1}/licence.jpg`)).error, "photo still stored");
 });
 
+console.log("\nForgotten administrator password");
+const recover = (username, code, password) => client().rpc("recover_account", { p_username: username, p_code: code, p_password: password });
+let codes;
+await check("only an administrator can make recovery codes, and nobody can read them", async () => {
+  for (const c of [client(), t2]) {
+    assert.ok((await c.rpc("new_recovery_codes")).error);
+    assert.ok((await c.rpc("my_recovery_codes")).error);
+    denied(await c.from("recovery_codes").select("*"), "codes");
+    denied(await c.from("recovery_attempts").select("*"), "attempts");
+  }
+  denied(await admin.from("recovery_codes").select("*"), "codes as admin");
+  codes = (await admin.rpc("new_recovery_codes")).data;
+  assert.equal(codes.length, 8);
+  assert.equal((await admin.rpc("my_recovery_codes")).data.left, 8);
+  assert.equal(sql(`select count(*) from recovery_codes where code_hash like '%${codes[0].replace("-", "")}%'`), "0", "code stored in the clear");
+});
+await check("a wrong code, a weak password or someone else's username does not recover the account", async () => {
+  assert.equal((await recover("admin", "aaaaa-22222", "Brand-new-pass-77")).data.reason, "wrong");
+  assert.equal((await recover("admin", codes[0], "short1")).data.reason, "weak");
+  assert.equal((await recover("admin", codes[0], "admin-is-my-name-77")).data.reason, "weak");
+  assert.equal((await recover("unit2", codes[0], "Brand-new-pass-77")).data.reason, "wrong");
+  assert.equal((await recover("nobody-here", codes[0], "Brand-new-pass-77")).data.reason, "wrong");
+  assert.equal((await admin.rpc("my_recovery_codes")).data.left, 8);
+});
+await check("a recovery code sets a new password once, and signs out the old sessions", async () => {
+  const before = sql(`select encrypted_password from auth.users where email='admin@${DOMAIN}'`);
+  const r = await recover(" Admin ", codes[0].toUpperCase().replace("-", " "), "Brand-new-pass-77");
+  assert.equal(r.data.ok, true); assert.equal(r.data.left, 7);
+  assert.notEqual(sql(`select encrypted_password from auth.users where email='admin@${DOMAIN}'`), before);
+  assert.ok((await fn(admin, "admin-users", { action: "create", username: "late1", full_name: "L", role: "guard" })).error, "old session still works");
+  assert.equal((await recover("admin", codes[0], "Another-pass-8899")).data.reason, "wrong");
+  const again = await signIn("admin", "Brand-new-pass-77");
+  assert.equal((await again.rpc("my_recovery_codes")).data.left, 7);
+  assert.equal(sql(`select count(*) from audit_log where action='recovery.used'`), "1");
+});
+await check("five wrong recovery tries lock the username for an hour, even with a real code", async () => {
+  sql(`delete from recovery_attempts`);
+  for (let i = 0; i < 5; i++) assert.equal((await recover("admin", "zzzzz-9999" + i, "Brand-new-pass-77")).data.reason, "wrong");
+  assert.equal((await recover("admin", codes[1], "Locked-out-pass-55")).data.reason, "locked");
+  assert.ok((await client().auth.signInWithPassword({ email: `admin@${DOMAIN}`, password: "Locked-out-pass-55" })).error);
+});
+
 console.log(`\n${passed} checks passed${process.exitCode ? ", some FAILED" : ""}`);

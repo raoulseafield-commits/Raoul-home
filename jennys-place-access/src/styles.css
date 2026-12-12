@@ -475,3 +475,8 @@ figcaption { font-size: 0.84rem; color: var(--muted); margin-top: 4px; }
 .pass-check .face { width: 150px; height: 188px; }
 .pass-check strong { font-size: 1.3rem; letter-spacing: -0.01em; }
 .file-btn.disabled { opacity: 0.6; pointer-events: none; }
+
+/* account recovery */
+.card.warn { background: var(--wait-soft); border-color: var(--wait); }
+.recovery-codes { list-style: none; margin: 4px 0 12px; padding: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px;
+  background: var(--surface-2, #f3f5f9); border-radius: 12px; font: 600 1.05rem/1.2 ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: 0.04em; }
