@@ -16,6 +16,18 @@ A web app (installable on any phone) for the gate at Jenny's Place.
 - **Workers**: the administrator registers each worker with their working days. Their code works only on those days, in and out, and stops when the worker is deactivated or a new code is issued.
 - The driver's licence barcode is decoded on the guard's phone (`src/scan.ts`); only the name, ID number and licence number are sent to the server, into the administrator-only identity table.
 
+## The resident app
+
+- **Access Codes**: once-off (one visitor, one visit), group (one code for up to 50 guests, each still scanned at the gate) and regular (a standing code for set weekdays, up to a year). Every code is used on the way in and again on the way out.
+- **Gate**: answer a visitor who arrived without a code.
+- **SOS**: alerts the guard and the administrator with the resident's unit and phone number; the guard answers it.
+- **Messages**: notices posted by the administrator.
+- **More**: visitor history, vehicles, details and password.
+
+New people get an invitation from the administrator (People, Add a person, Send invitation) with the link, their username and a one-time password.
+
+The logo is `public/logo.svg` (shown on the sign-in screen and in the header) and the home-screen icons are `public/icon.svg`, `icon-192.png` and `icon-512.png`. Replace those files to rebrand.
+
 ## Security built in
 
 - Nobody can sign themselves up. Only the administrator creates accounts, each with a one-time temporary password that must be replaced at first sign-in.

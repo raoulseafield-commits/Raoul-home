@@ -1,30 +1,42 @@
 import { useEffect, useRef, useState } from "react";
-import { call, friendly, supabase, type Pass, type Profile, type Unit, type Vehicle, type Visit } from "../supabase";
+import { call, friendly, supabase, type Incident, type Notice, type Pass, type Profile, type Unit, type Vehicle, type Visit } from "../supabase";
 import { fmtDate, fmtDateTime, fmtTime, minutesAgo, saDate, useLive } from "../lib";
-import { APPROVAL_LABEL, Btn, CATEGORY_LABEL, DAY_NAMES, Empty, Field, Sheet, Shell, StatusPill, useToast } from "../ui";
+import { APPROVAL_LABEL, Avatar, BOOKING_LABEL, Btn, CATEGORY_LABEL, DAY_NAMES, Empty, Field, Sheet, Shell, StatusPill, useToast } from "../ui";
 import { PasswordForm } from "./ChangePassword";
 
 type UnitWorker = { id: string; full_name: string; days: number[]; active: boolean };
-type TenantData = { unit: Unit | null; visits: Visit[]; passes: Pass[]; vehicles: Vehicle[]; workers: UnitWorker[] };
+type TenantData = { unit: Unit | null; visits: Visit[]; passes: Pass[]; vehicles: Vehicle[]; workers: UnitWorker[]; notices: Notice[]; sos: Incident[] };
 
 export default function Tenant({ profile, onSignOut, reload }: { profile: Profile; onSignOut: () => void; reload: () => void }) {
-  const [tab, setTab] = useState("home");
+  const [tab, setTab] = useState("codes");
   const { data, refresh } = useLive<TenantData>(async () => {
-    const [unit, visits, passes, vehicles, workers] = await Promise.all([
+    const [unit, visits, passes, vehicles, workers, notices, sos] = await Promise.all([
       supabase.from("units").select("*").maybeSingle(),
       supabase.from("visits").select("*").order("created_at", { ascending: false }).limit(200),
       supabase.from("passes").select("*").order("created_at", { ascending: false }).limit(100),
       supabase.from("vehicles").select("*").order("plate"),
       supabase.rpc("my_unit_workers"),
+      supabase.from("notices").select("*").order("created_at", { ascending: false }).limit(50),
+      supabase.from("incidents").select("*").eq("kind", "sos").order("created_at", { ascending: false }).limit(5),
     ]);
-    const failed = [unit, visits, passes, vehicles, workers].find((r) => r.error);
+    const failed = [unit, visits, passes, vehicles, workers, notices, sos].find((r) => r.error);
     if (failed?.error) throw new Error(failed.error.message);
-    return { unit: unit.data as Unit | null, visits: visits.data as Visit[], passes: passes.data as Pass[], vehicles: vehicles.data as Vehicle[], workers: workers.data as UnitWorker[] };
-  }, ["visits", "passes"]);
+    return { unit: unit.data as Unit | null, visits: visits.data as Visit[], passes: passes.data as Pass[], vehicles: vehicles.data as Vehicle[], workers: workers.data as UnitWorker[], notices: notices.data as Notice[], sos: sos.data as Incident[] };
+  }, ["visits", "passes", "notices", "incidents"]);
 
   const pending = (data?.visits ?? []).filter((v) => v.status === "pending");
   const today = saDate();
   const openPasses = (data?.passes ?? []).filter((p) => p.status === "active" && p.valid_until >= today);
+
+  // messages count as read once the Messages tab has been opened
+  const [readAt, setReadAt] = useState(() => localStorage.getItem("jp-messages-read") ?? "");
+  const unread = (data?.notices ?? []).filter((n) => n.created_at > readAt).length;
+  const newest = data?.notices[0]?.created_at;
+  useEffect(() => {
+    if (tab !== "messages" || !newest || newest <= readAt) return;
+    const timer = setTimeout(() => { localStorage.setItem("jp-messages-read", newest); setReadAt(newest); }, 2500);
+    return () => clearTimeout(timer);
+  }, [tab, newest, readAt]);
 
   // buzz when someone new arrives at the gate
   const known = useRef<Set<string> | null>(null);
@@ -37,21 +49,25 @@ export default function Tenant({ profile, onSignOut, reload }: { profile: Profil
 
   return (
     <Shell
-      title={`Jenny's Place · Unit ${data?.unit?.label ?? ""}`} who={profile.full_name} onSignOut={onSignOut}
+      title="Jenny's Place" who={`${profile.full_name} · Unit ${data?.unit?.label ?? ""}`} onSignOut={onSignOut}
       tab={tab} onTab={setTab}
       tabs={[
-        { id: "home", label: "Gate", badge: pending.length, alert: true },
-        { id: "codes", label: "Codes", badge: openPasses.length },
-        { id: "history", label: "History" },
-        { id: "account", label: "Account" },
+        { id: "codes", label: "Access Codes", icon: "codes", badge: openPasses.length },
+        { id: "home", label: "Gate", icon: "gate", badge: pending.length, alert: true },
+        { id: "sos", label: "SOS", icon: "sos" },
+        { id: "messages", label: "Messages", icon: "messages", badge: unread, alert: true },
+        { id: "history", label: "Visitor history", icon: "history", hint: "Who came to your unit, and when" },
+        { id: "account", label: "Settings", icon: "account", hint: "Your details, vehicles and password" },
       ]}
     >
       {!data ? <Empty>Loading…</Empty> : (
         <>
           {tab === "home" && <Home pending={pending} visits={data.visits} refresh={refresh} goCodes={() => setTab("codes")} />}
           {tab === "codes" && <Codes passes={data.passes} open={openPasses} workers={data.workers} refresh={refresh} />}
+          {tab === "sos" && <Sos sent={data.sos} refresh={refresh} />}
+          {tab === "messages" && <Messages notices={data.notices} readAt={readAt} />}
           {tab === "history" && <History visits={data.visits} />}
-          {tab === "account" && <Account profile={profile} vehicles={data.vehicles} refresh={refresh} reload={reload} />}
+          {tab === "account" && <Account profile={profile} unit={data.unit?.label} vehicles={data.vehicles} refresh={refresh} reload={reload} />}
         </>
       )}
     </Shell>
@@ -114,19 +130,21 @@ function Codes({ passes, open, workers, refresh }: { passes: Pass[]; open: Pass[
     <>
       <Btn kind="primary" big className="wide" onClick={() => setCreating(true)}>New access code</Btn>
       <section>
-        <h2>Open codes</h2>
+        <h2>Active codes</h2>
         {open.length === 0 ? <Empty>No open codes. Create one and send it to your visitor.</Empty> : (
           <ul className="list">
             {open.map((p) => (
-              <li key={p.id} className="card row">
+              <li key={p.id} className="card pass">
                 <div className="grow">
                   <strong>{p.visitor_name}</strong>
-                  <span className="muted">
-                    {CATEGORY_LABEL[p.category]}{p.service ? ` (${p.service})` : ""} · {p.valid_from === p.valid_until ? fmtDate(p.valid_from) : `${fmtDate(p.valid_from)} to ${fmtDate(p.valid_until)}`}
-                    {p.vehicle_plate ? ` · ${p.vehicle_plate}` : ""}
-                  </span>
+                  <span className="muted">{passWhen(p)}{p.vehicle_plate ? ` · ${p.vehicle_plate}` : ""}</span>
                 </div>
                 <button className="code-chip" onClick={() => setShow(p)} aria-label={`Show code for ${p.visitor_name}`}>{p.code}</button>
+                <div className="tags">
+                  <span className="tag">{BOOKING_LABEL[p.booking]}</span>
+                  <span className="tag plain">{CATEGORY_LABEL[p.category]}{p.service ? ` · ${p.service}` : ""}</span>
+                  {p.booking === "group" && <span className="tag plain">{p.uses} of {p.max_people} arrived</span>}
+                </div>
               </li>
             ))}
           </ul>
@@ -169,12 +187,23 @@ function Codes({ passes, open, workers, refresh }: { passes: Pass[]; open: Pass[
 
 const SERVICES = ["Uber", "Bolt", "Uber Eats", "Mr D", "Checkers Sixty60", "Takealot", "Courier", "Other delivery"];
 const KINDS: { id: Pass["category"]; label: string; hint: string }[] = [
-  { id: "visitor", label: "Visitor by car", hint: "The guard scans the licence disc and driver's licence, then asks for this code." },
-  { id: "walking", label: "Walking visitor", hint: "For someone arriving on foot. It cannot be used for a vehicle." },
+  { id: "visitor", label: "By car", hint: "The guard scans the licence disc and driver's licence, then asks for this code." },
+  { id: "walking", label: "On foot", hint: "For someone arriving on foot. It cannot be used for a vehicle." },
   { id: "delivery", label: "Delivery or lift", hint: "Uber, food and parcel deliveries. Give the code to the driver in the app's delivery note or chat." },
 ];
+const BOOKINGS: { id: Pass["booking"]; label: string; hint: string }[] = [
+  { id: "once", label: "Once-off", hint: "One visitor, one visit. Works today or on a date you choose." },
+  { id: "group", label: "Group", hint: "One code for all the guests at a party or meeting. Each guest is still scanned at the gate." },
+  { id: "regular", label: "Regular", hint: "A standing code for someone who comes on set days, such as a tutor or family member." },
+];
+
+function passWhen(p: Pass): string {
+  if (p.booking === "regular") return `${(p.days ?? []).map((d) => DAY_NAMES[d - 1]).join(", ")} until ${fmtDate(p.valid_until)}`;
+  return p.valid_from === p.valid_until ? fmtDate(p.valid_from) : `${fmtDate(p.valid_from)} to ${fmtDate(p.valid_until)}`;
+}
 
 function NewCode({ onClose, onDone }: { onClose: () => void; onDone: (p: Pass) => void }) {
+  const [booking, setBooking] = useState<Pass["booking"]>("once");
   const [category, setCategory] = useState<Pass["category"]>("visitor");
   const [service, setService] = useState(SERVICES[0]);
   const [name, setName] = useState("");
@@ -182,22 +211,39 @@ function NewCode({ onClose, onDone }: { onClose: () => void; onDone: (p: Pass) =
   const [plate, setPlate] = useState("");
   const [from, setFrom] = useState(saDate());
   const [days, setDays] = useState(1);
+  const [people, setPeople] = useState(5);
+  const [weekdays, setWeekdays] = useState<number[]>([]);
+  const [months, setMonths] = useState(3);
   const delivery = category === "delivery";
+  const kinds = booking === "once" ? KINDS : KINDS.filter((k) => k.id !== "delivery");
+  function pickBooking(b: Pass["booking"]) {
+    setBooking(b);
+    if (b !== "once" && category === "delivery") setCategory("visitor");
+  }
   async function create() {
-    if (!delivery && !name.trim()) throw new Error("Enter the visitor's name.");
+    if (!delivery && !name.trim()) throw new Error(booking === "group" ? "Give the group a name, such as Birthday lunch." : "Enter the visitor's name.");
+    if (booking === "regular" && weekdays.length === 0) throw new Error("Choose the days this visitor comes.");
     const until = new Date(from + "T12:00:00Z");
-    until.setUTCDate(until.getUTCDate() + days - 1);
+    if (booking === "regular") until.setUTCDate(until.getUTCDate() + months * 30);
+    else until.setUTCDate(until.getUTCDate() + days - 1);
     onDone(await call<Pass>("create_pass", {
       p_category: category, p_service: delivery ? service : null,
-      p_visitor_name: name, p_visitor_phone: phone, p_vehicle_plate: plate,
+      p_visitor_name: name, p_visitor_phone: booking === "group" ? "" : phone, p_vehicle_plate: plate,
       p_valid_from: from, p_valid_until: until.toISOString().slice(0, 10),
+      p_booking: booking, p_max_people: booking === "group" ? people : 1, p_days: booking === "regular" ? weekdays : null,
     }));
   }
   return (
     <Sheet title="New access code" onClose={onClose}>
-      <div className="chips" role="group" aria-label="Who is the code for">
-        {KINDS.map((k) => (
-          <button type="button" key={k.id} className={"chip" + (category === k.id ? " on" : "")} onClick={() => setCategory(k.id)}>{k.label}</button>
+      <div className="chips" role="group" aria-label="Type of booking">
+        {BOOKINGS.map((b) => (
+          <button type="button" key={b.id} className={"chip" + (booking === b.id ? " on" : "")} aria-pressed={booking === b.id} onClick={() => pickBooking(b.id)}>{b.label}</button>
+        ))}
+      </div>
+      <p className="muted small">{BOOKINGS.find((b) => b.id === booking)!.hint}</p>
+      <div className="chips" role="group" aria-label="How they arrive">
+        {kinds.map((k) => (
+          <button type="button" key={k.id} className={"chip" + (category === k.id ? " on" : "")} aria-pressed={category === k.id} onClick={() => setCategory(k.id)}>{k.label}</button>
         ))}
       </div>
       <p className="muted small">{KINDS.find((k) => k.id === category)!.hint}</p>
@@ -208,13 +254,42 @@ function NewCode({ onClose, onDone }: { onClose: () => void; onDone: (p: Pass) =
           </select>
         </Field>
       )}
-      <Field label={delivery ? "Driver's name" : "Visitor's name"} hint={delivery ? "optional" : undefined}>
-        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} autoComplete="off" />
+      <Field label={delivery ? "Driver's name" : booking === "group" ? "Name of the group or event" : "Visitor's name"} hint={delivery ? "optional" : undefined}>
+        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} autoComplete="off"
+          placeholder={booking === "group" ? "e.g. Birthday lunch" : undefined} />
       </Field>
-      <Field label="Arriving on">
+      {booking === "group" && (
+        <Field label="Number of guests" hint="2 to 50">
+          <input type="number" inputMode="numeric" min={2} max={50} value={people} onChange={(e) => setPeople(Number(e.target.value))} />
+        </Field>
+      )}
+      {booking === "regular" && (
+        <div className="field">
+          <span className="field-label">Comes on</span>
+          <div className="days" role="group" aria-label="Days of the week">
+            {DAY_NAMES.map((d, i) => {
+              const on = weekdays.includes(i + 1);
+              return (
+                <button type="button" key={d} className={"chip" + (on ? " on" : "")} aria-pressed={on}
+                  onClick={() => setWeekdays(on ? weekdays.filter((x) => x !== i + 1) : [...weekdays, i + 1])}>{d}</button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+      <Field label={booking === "regular" ? "Starting on" : "Arriving on"}>
         <input type="date" value={from} min={saDate()} max={saDate(60)} onChange={(e) => setFrom(e.target.value)} />
       </Field>
-      {!delivery && (
+      {booking === "regular" ? (
+        <Field label="Code works for">
+          <select value={months} onChange={(e) => setMonths(Number(e.target.value))}>
+            <option value={1}>1 month</option>
+            <option value={3}>3 months</option>
+            <option value={6}>6 months</option>
+            <option value={12}>12 months</option>
+          </select>
+        </Field>
+      ) : !delivery && (
         <Field label="Code works for">
           <select value={days} onChange={(e) => setDays(Number(e.target.value))}>
             <option value={1}>That day only</option>
@@ -222,17 +297,21 @@ function NewCode({ onClose, onDone }: { onClose: () => void; onDone: (p: Pass) =
           </select>
         </Field>
       )}
-      {!delivery && (
+      {!delivery && booking !== "group" && (
         <Field label="Visitor's cellphone" hint="optional">
           <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={20} />
         </Field>
       )}
-      {category === "visitor" && (
+      {category === "visitor" && booking !== "group" && (
         <Field label="Vehicle registration" hint="optional">
           <input value={plate} onChange={(e) => setPlate(e.target.value.toUpperCase())} maxLength={14} className="plate" autoCapitalize="characters" />
         </Field>
       )}
-      <p className="muted small">One code, used twice: once to come in and once to leave.</p>
+      <p className="muted small">
+        {booking === "once" ? "One code, used twice: once to come in and once to leave."
+          : booking === "group" ? "Every guest gives the same code coming in and again when leaving."
+          : "The same code works each visit, in and out, only on the days you chose."}
+      </p>
       <Btn kind="primary" big onClick={create}>Create code</Btn>
     </Sheet>
   );
@@ -240,9 +319,11 @@ function NewCode({ onClose, onDone }: { onClose: () => void; onDone: (p: Pass) =
 
 function ShowCode({ pass, onClose, onCancelled }: { pass: Pass; onClose: () => void; onCancelled: () => void }) {
   const toast = useToast();
-  const when = pass.valid_from === pass.valid_until ? `on ${fmtDate(pass.valid_from)}` : `from ${fmtDate(pass.valid_from)} to ${fmtDate(pass.valid_until)}`;
+  const when = pass.booking === "regular" ? `on ${(pass.days ?? []).map((d) => DAY_NAMES[d - 1]).join(", ")} until ${fmtDate(pass.valid_until)}`
+    : pass.valid_from === pass.valid_until ? `on ${fmtDate(pass.valid_from)}` : `from ${fmtDate(pass.valid_from)} to ${fmtDate(pass.valid_until)}`;
   const bring = pass.category === "walking" ? "" : " The guard will scan your vehicle's licence disc and your driver's licence.";
-  const message = `Hi ${pass.visitor_name}, your gate code for Jenny's Place is ${pass.code}, valid ${when}. Give it to the guard when you arrive and again when you leave.${bring}`;
+  const hello = pass.booking === "group" ? `Hi, the gate code for ${pass.visitor_name} at Jenny's Place is` : `Hi ${pass.visitor_name}, your gate code for Jenny's Place is`;
+  const message = `${hello} ${pass.code}, valid ${when}. Give it to the guard when you arrive and again when you leave.${bring}`;
   async function share() {
     if (navigator.share) {
       try { await navigator.share({ text: message }); } catch { /* closed the share sheet */ }
@@ -254,14 +335,73 @@ function ShowCode({ pass, onClose, onCancelled }: { pass: Pass; onClose: () => v
   return (
     <Sheet title={`Code for ${pass.visitor_name}`} onClose={onClose}>
       <div className="code-show" aria-label={`Code ${pass.code.split("").join(" ")}`}>{pass.code}</div>
-      <p className="muted center">{CATEGORY_LABEL[pass.category]}{pass.service ? ` · ${pass.service}` : ""} · in and out, {when}.</p>
-      <Btn kind="primary" big onClick={share}>Send to visitor</Btn>
+      <p className="muted center">
+        {BOOKING_LABEL[pass.booking]} · {CATEGORY_LABEL[pass.category]}{pass.service ? ` · ${pass.service}` : ""}
+        {pass.booking === "group" ? ` · ${pass.max_people} guests` : ""} · in and out, {when}.
+      </p>
+      <Btn kind="primary" big onClick={share}>{pass.booking === "group" ? "Send to guests" : "Send to visitor"}</Btn>
       <a className="btn plain big" target="_blank" rel="noreferrer"
         href={`https://wa.me/${waNumber(pass.visitor_phone)}?text=${encodeURIComponent(message)}`}>Send on WhatsApp</a>
       <Btn kind="quiet" onClick={async () => { await call("cancel_pass", { p_id: pass.id }); toast("Code cancelled."); onCancelled(); }}>
         Cancel this code
       </Btn>
     </Sheet>
+  );
+}
+
+// ---------------------------------------------------------------- SOS
+
+function Sos({ sent, refresh }: { sent: Incident[]; refresh: () => void }) {
+  const toast = useToast();
+  const [confirm, setConfirm] = useState(false);
+  const [note, setNote] = useState("");
+  const last = sent[0];
+  const recent = last && Date.now() - new Date(last.created_at).getTime() < 30 * 60000 ? last : null;
+  return (
+    <>
+      {recent && (
+        <section className={"card visit " + (recent.ack_at ? "approved" : "pending")} aria-live="polite">
+          <strong>{recent.ack_at ? "Security has seen your SOS and is responding." : "SOS sent. Waiting for security to answer."}</strong>
+          <span className="muted">Sent {minutesAgo(recent.created_at)}{recent.ack_at ? ` · answered ${minutesAgo(recent.ack_at)}` : ""}</span>
+        </section>
+      )}
+      <div className="sos-wrap">
+        <button className="sos-button" onClick={() => setConfirm(true)} aria-label="Send an SOS to security">SOS</button>
+        <p className="muted">Alerts the guard at the gate and the administrator at once, with your name, unit and phone number.</p>
+        <p className="small muted">For a life-threatening emergency also phone 10111 (police) or 10177 (ambulance).</p>
+      </div>
+      {confirm && (
+        <Sheet title="Send SOS to security?" onClose={() => setConfirm(false)}>
+          <Field label="What is wrong?" hint="optional">
+            <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder="e.g. Someone is trying to open my door" />
+          </Field>
+          <Btn kind="stop" big onClick={async () => {
+            await call("tenant_sos", { p_note: note });
+            setConfirm(false); setNote("");
+            toast("SOS sent to security.");
+            refresh();
+          }}>Send SOS now</Btn>
+          <Btn kind="quiet" onClick={() => setConfirm(false)}>Cancel</Btn>
+        </Sheet>
+      )}
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- messages
+
+export function Messages({ notices, readAt }: { notices: Notice[]; readAt?: string }) {
+  if (notices.length === 0) return <Empty>No messages from the administrator yet.</Empty>;
+  return (
+    <ul className="list">
+      {notices.map((n) => (
+        <li key={n.id} className={"card message" + (readAt !== undefined && n.created_at > readAt ? " unread" : "")}>
+          <strong>{n.title}</strong>
+          <p>{n.body}</p>
+          <span className="muted small">{fmtDateTime(n.created_at)}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -276,7 +416,6 @@ function History({ visits }: { visits: Visit[] }) {
   const done = visits.filter((v) => v.status !== "pending");
   return (
     <section>
-      <h2>Visitor history</h2>
       {done.length === 0 ? <Empty>No visitors yet.</Empty> : (
         <ul className="list">
           {done.map((v) => (
@@ -300,8 +439,8 @@ function History({ visits }: { visits: Visit[] }) {
   );
 }
 
-export function Account({ profile, vehicles, refresh, reload }: {
-  profile: Profile; vehicles?: Vehicle[]; refresh?: () => void; reload: () => void;
+export function Account({ profile, unit, vehicles, refresh, reload }: {
+  profile: Profile; unit?: string; vehicles?: Vehicle[]; refresh?: () => void; reload: () => void;
 }) {
   const toast = useToast();
   const [name, setName] = useState(profile.full_name);
@@ -310,6 +449,13 @@ export function Account({ profile, vehicles, refresh, reload }: {
   const [desc, setDesc] = useState("");
   return (
     <>
+      <section className="card profile-band">
+        <Avatar name={profile.full_name} />
+        <div className="grow">
+          <strong>{profile.full_name}</strong>
+          <span className="muted">{[unit && `Unit ${unit}`, profile.phone, profile.username].filter(Boolean).join(" · ")}</span>
+        </div>
+      </section>
       {vehicles && (
         <section className="card">
           <h2>Your vehicles</h2>

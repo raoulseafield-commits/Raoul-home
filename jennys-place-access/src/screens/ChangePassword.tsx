@@ -47,8 +47,13 @@ export function PasswordForm({ username, onDone, submitLabel }: { username: stri
 export default function ChangePassword({ profile, onDone, onSignOut }: { profile: Profile; onDone: () => void; onSignOut: () => void }) {
   return (
     <div className="login">
+      <div className="login-band">
+        <img src="/logo.svg" alt="" width="84" height="84" />
+        <h1>Jenny's Place</h1>
+        <p>Access Control</p>
+      </div>
       <div className="login-card">
-        <h1>Choose your own password</h1>
+        <h2>Choose your own password</h2>
         <p className="muted">
           Welcome, {profile.full_name}. The password you were given is temporary. Choose a new one that only you know before you continue.
         </p>

@@ -30,7 +30,9 @@ export type Pass = {
   category: "visitor" | "walking" | "delivery"; service: string | null;
   code: string; valid_from: string; valid_until: string; status: "active" | "used" | "cancelled";
   used_at: string | null; created_at: string;
+  booking: "once" | "group" | "regular"; max_people: number; uses: number; days: number[] | null;
 };
+export type Notice = { id: string; title: string; body: string; created_at: string };
 export type WorkerKind = "domestic" | "garden" | "maintenance";
 export type Worker = {
   id: string; kind: WorkerKind; full_name: string; phone: string | null; id_number: string | null;
@@ -38,7 +40,7 @@ export type Worker = {
 };
 export type Vehicle = { id: string; unit_id: string; plate: string; description: string | null };
 export type Incident = {
-  id: string; kind: "panic" | "incident"; note: string | null; created_by: string | null;
+  id: string; kind: "panic" | "incident" | "sos"; note: string | null; created_by: string | null; unit_id: string | null;
   created_at: string; ack_at: string | null;
 };
 

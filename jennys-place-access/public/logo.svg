@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Placeholder mark. Replace this file with the Jenny's Place logo (square works best). -->
+  <rect width="512" height="512" rx="112" fill="#ffffff"/>
+  <path d="M256 96 112 204v212h288V204z" fill="#0d5c57"/>
+  <path d="M256 96 88 222l24 32 144-108 144 108 24-32z" fill="#093f46"/>
+  <circle cx="256" cy="286" r="40" fill="#f2b417"/>
+  <path d="M238 300h36l14 84h-64z" fill="#f2b417"/>
+</svg>

@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { call, supabase, type Profile, type Unit, type Vehicle, type Visit } from "../supabase";
+import { call, supabase, type Incident, type Notice, type Profile, type Unit, type Vehicle, type Visit } from "../supabase";
 import { byLabel, fmtDate, fmtTime, minutesAgo, uploadVisitPhotos, useLive } from "../lib";
-import { APPROVAL_LABEL, Btn, CATEGORY_LABEL, DAY_NAMES, Empty, Field, Sheet, Shell, StatusPill, useToast } from "../ui";
+import { APPROVAL_LABEL, BOOKING_LABEL, Btn, CATEGORY_LABEL, DAY_NAMES, Empty, Field, Sheet, Shell, StatusPill, useToast } from "../ui";
+import { Messages } from "./Tenant";
 import Scanner from "../Scanner";
 
 type CodeInfo = {
   ok: boolean; reason?: string; direction?: "in" | "out"; kind?: "pass" | "worker"; category?: string;
   service?: string | null; unit_label?: string | null; name?: string; visitor_phone?: string | null;
   vehicle_plate?: string | null; tenant_name?: string | null; days?: number[];
+  booking?: string; max_people?: number; uses?: number;
+  inside?: { visit_id: string; name: string; vehicle_plate: string | null; on_foot: boolean; entry_at: string }[];
 };
 type Capture = {
   onFoot: boolean; plate: string; vehicleDesc: string; discScanned: boolean; discExpiry: string | null;
@@ -43,28 +46,30 @@ function codeError(res: CodeInfo): string {
 
 type GateData = {
   units: Unit[]; visits: Visit[]; tenants: Pick<Profile, "full_name" | "phone" | "unit_id">[];
-  expected: { category: string; service: string | null; unit_label: string | null; visitor_name: string; vehicle_plate: string | null; valid_until: string | null }[];
-  vehicles: Vehicle[];
+  expected: { category: string; service: string | null; unit_label: string | null; visitor_name: string; vehicle_plate: string | null; valid_until: string | null; booking: string; people_left: number }[];
+  vehicles: Vehicle[]; sos: Incident[]; notices: Notice[];
 };
 
 export default function Guard({ profile, onSignOut }: { profile: Profile; onSignOut: () => void }) {
   const [tab, setTab] = useState("gate");
   const { data, refresh } = useLive<GateData>(async () => {
-    const [units, visits, tenants, expected, vehicles] = await Promise.all([
+    const [units, visits, tenants, expected, vehicles, sos, notices] = await Promise.all([
       supabase.from("units").select("*").eq("active", true),
       supabase.from("visits").select("*").order("created_at", { ascending: false }).limit(300),
       supabase.from("profiles").select("full_name,phone,unit_id").eq("role", "tenant"),
       supabase.rpc("guard_expected"),
       supabase.from("vehicles").select("*"),
+      supabase.from("incidents").select("*").eq("kind", "sos").is("ack_at", null).order("created_at"),
+      supabase.from("notices").select("*").order("created_at", { ascending: false }).limit(20),
     ]);
-    const failed = [units, visits, tenants, expected, vehicles].find((r) => r.error);
+    const failed = [units, visits, tenants, expected, vehicles, sos, notices].find((r) => r.error);
     if (failed?.error) throw new Error(failed.error.message);
     return {
       units: (units.data as Unit[]).sort(byLabel), visits: visits.data as Visit[],
       tenants: tenants.data as GateData["tenants"], expected: expected.data as GateData["expected"],
-      vehicles: vehicles.data as Vehicle[],
+      vehicles: vehicles.data as Vehicle[], sos: sos.data as Incident[], notices: notices.data as Notice[],
     };
-  }, ["visits", "passes"]);
+  }, ["visits", "passes", "incidents", "notices"]);
 
   const unitLabel = useMemo(() => {
     const map = new Map((data?.units ?? []).map((u) => [u.id, u.label]));
@@ -88,15 +93,34 @@ export default function Guard({ profile, onSignOut }: { profile: Profile; onSign
     }
   }, [visits]);
 
+  // a resident's SOS buzzes hard until it is answered
+  const sosCount = data?.sos.length ?? 0;
+  useEffect(() => {
+    if (sosCount > 0) navigator.vibrate?.([500, 200, 500, 200, 500]);
+  }, [sosCount]);
+
   return (
     <Shell
-      title="Jenny's Place · Gate" who={profile.full_name} onSignOut={onSignOut} tab={tab} onTab={setTab}
+      title="Jenny's Place" who={`Gate · ${profile.full_name}`} onSignOut={onSignOut} tab={tab} onTab={setTab}
       right={<PanicButton />}
+      banner={(data?.sos ?? []).map((i) => {
+        const who = data!.tenants.filter((t) => t.unit_id === i.unit_id);
+        return (
+          <div key={i.id} className="sos-banner" role="alert">
+            <strong>SOS from unit {unitLabel(i.unit_id)}</strong>
+            <span>{[who.map((t) => t.full_name).join(", "), minutesAgo(i.created_at), i.note].filter(Boolean).join(" · ")}</span>
+            <div className="btn-row">
+              {who.filter((t) => t.phone).slice(0, 1).map((t) => <a key={t.phone} className="btn plain" href={`tel:${t.phone}`}>Phone {t.phone}</a>)}
+              <Btn kind="quiet" onClick={async () => { await call("ack_incident", { p_id: i.id }); refresh(); }}>I am responding</Btn>
+            </div>
+          </div>
+        );
+      })}
       tabs={[
-        { id: "gate", label: "Gate", badge: waiting.length, alert: waiting.some((v) => v.status === "approved") },
-        { id: "onsite", label: "On site", badge: onSite.length },
-        { id: "expected", label: "Expected", badge: data?.expected.length },
-        { id: "more", label: "More" },
+        { id: "gate", label: "Gate", icon: "gate", badge: waiting.length, alert: waiting.some((v) => v.status === "approved") },
+        { id: "onsite", label: "On site", icon: "onsite", badge: onSite.length },
+        { id: "expected", label: "Expected", icon: "expected", badge: data?.expected.length },
+        { id: "more", label: "More", icon: "more" },
       ]}
     >
       {!data ? <Empty>Loading…</Empty> : (
@@ -107,7 +131,6 @@ export default function Guard({ profile, onSignOut }: { profile: Profile; onSign
           {tab === "onsite" && <OnSiteTab visits={onSite} unitLabel={unitLabel} refresh={refresh} />}
           {tab === "expected" && (
             <section>
-              <h2>Expected today</h2>
               <p className="muted">People with a code for today. Still ask for the code at the gate.</p>
               {data.expected.length === 0 ? <Empty>Nobody is expected right now.</Empty> : (
                 <ul className="list">
@@ -117,7 +140,8 @@ export default function Guard({ profile, onSignOut }: { profile: Profile; onSign
                       <div className="grow">
                         <strong>{e.visitor_name}</strong>
                         <span className="muted">
-                          {[CATEGORY_LABEL[e.category] ?? e.category, e.service, e.vehicle_plate, e.valid_until && `until ${fmtDate(e.valid_until)}`].filter(Boolean).join(" · ")}
+                          {[CATEGORY_LABEL[e.category] ?? e.category, e.booking === "group" ? `Group, ${e.people_left} still to come` : e.booking === "regular" ? BOOKING_LABEL.regular : null,
+                            e.service, e.vehicle_plate, e.valid_until && e.booking !== "regular" && `until ${fmtDate(e.valid_until)}`].filter(Boolean).join(" · ")}
                         </span>
                       </div>
                     </li>
@@ -296,6 +320,7 @@ function Arrive({ onFoot, units, onClose, onDone }: {
               <strong>{found.name}</strong>
               <span>
                 {[CATEGORY_LABEL[found.category ?? ""], found.service,
+                  found.booking === "group" ? `Group code, guest ${(found.uses ?? 0) + 1} of ${found.max_people}` : found.booking === "regular" ? "Regular visitor" : null,
                   found.kind === "pass" ? `invited by ${found.tenant_name ?? "the tenant"}` : "registered by the administrator"].filter(Boolean).join(" · ")}
               </span>
             </div>
@@ -361,20 +386,40 @@ function NoCode({ units, capture, onBack, onDone }: {
 function Leave({ onClose, onDone }: { onClose: () => void; onDone: (message: string) => void }) {
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
-  async function signOut() {
+  const [inside, setInside] = useState<NonNullable<CodeInfo["inside"]> | null>(null);
+  async function signOut(visitId?: string) {
     setError(null);
-    const res = await call<CodeInfo>("guard_exit_with_code", { p_code: code });
+    const res = await call<CodeInfo>("guard_exit_with_code", visitId ? { p_code: code, p_visit_id: visitId } : { p_code: code });
+    if (res.reason === "choose") return setInside(res.inside ?? []);
     if (!res.ok) return setError(codeError(res));
     onDone(`${res.name} signed out.`);
   }
   return (
     <Sheet title="Leaving" onClose={onClose}>
-      <form className="code-card" onSubmit={(e) => e.preventDefault()}>
-        <p className="muted center">Ask for the same code they used to come in.</p>
-        <CodeInput value={code} onChange={(v) => { setCode(v); setError(null); }} label="6-digit exit code" />
-        {error && <p className="error" role="alert">{error}</p>}
-        <Btn kind="primary" big type="submit" disabled={code.length !== 6} onClick={signOut}>Sign out</Btn>
-      </form>
+      {inside ? (
+        <>
+          <p className="muted">Several guests came in on this group code. Who is leaving now?</p>
+          <ul className="list">
+            {inside.map((v) => (
+              <li key={v.visit_id} className="card row">
+                <div className="grow">
+                  <strong className="plate-text">{v.on_foot ? "On foot" : v.vehicle_plate ?? "Vehicle"}</strong>
+                  <span className="muted">{v.name} · in at {fmtTime(v.entry_at)}</span>
+                </div>
+                <Btn kind="primary" onClick={() => signOut(v.visit_id)}>Sign out</Btn>
+              </li>
+            ))}
+          </ul>
+          {error && <p className="error" role="alert">{error}</p>}
+        </>
+      ) : (
+        <form className="code-card" onSubmit={(e) => e.preventDefault()}>
+          <p className="muted center">Ask for the same code they used to come in.</p>
+          <CodeInput value={code} onChange={(v) => { setCode(v); setError(null); }} label="6-digit exit code" />
+          {error && <p className="error" role="alert">{error}</p>}
+          <Btn kind="primary" big type="submit" disabled={code.length !== 6} onClick={() => signOut()}>Sign out</Btn>
+        </form>
+      )}
       <p className="muted small center">Lost the code? Find the person under On site and sign them out with a reason.</p>
     </Sheet>
   );
@@ -542,6 +587,11 @@ function MoreTab({ data, visits, unitLabel }: { data: GateData; visits: Visit[];
           setNote("");
           toast("Incident reported to the administrator.");
         }}>Send report</Btn>
+      </section>
+
+      <section>
+        <h2>Messages from the administrator</h2>
+        <Messages notices={data.notices.slice(0, 5)} />
       </section>
 
       <section>

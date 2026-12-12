@@ -231,6 +231,81 @@ await check("walking code works on foot; leaving without the code needs a reason
   assert.equal(sql(`select exit_note from visits where id='${data.visit_id}'`), "Phone was flat");
 });
 
+console.log("\nBookings, SOS and messages");
+const dow = new Date(new Date().toLocaleString("en-US", { timeZone: "Africa/Johannesburg" })).getDay() || 7;
+const exitCode = (c, code, visit) => c.rpc("guard_exit_with_code", visit ? { p_code: code, p_visit_id: visit } : { p_code: code });
+const isoDay = (n) => new Date(Date.now() + n * 86400000 + 2 * 3600000).toISOString().slice(0, 10);
+let group;
+await check("group booking: size limits, and no group deliveries", async () => {
+  assert.ok((await newPass(t2, { p_booking: "group", p_visitor_name: "Braai", p_max_people: 1 })).error);
+  assert.ok((await newPass(t2, { p_booking: "group", p_visitor_name: "Braai", p_max_people: 51 })).error);
+  assert.ok((await newPass(t2, { p_booking: "group", p_category: "delivery", p_service: "Uber", p_max_people: 3 })).error);
+  assert.ok((await newPass(t2, { p_booking: "weekly" })).error);
+  const g = await newPass(t2, { p_booking: "group", p_visitor_name: "Braai", p_max_people: 3 });
+  assert.equal(g.error, null); assert.equal(g.data.max_people, 3); group = g.data;
+});
+await check("one group code lets in the booked number of guests, each with their own scans", async () => {
+  const a = await admit(guard, group.code, { ...car, plate: "AAA111GP" });
+  const b = await admit(guard, group.code, { ...car, plate: "BBB222GP" });
+  assert.equal(a.data.ok, true); assert.equal(b.data.ok, true);
+  assert.match((await admit(guard, group.code, {})).error.message, /licence disc/);
+  const out = await exitCode(guard, group.code);
+  assert.equal(out.data.reason, "choose"); assert.equal(out.data.inside.length, 2);
+  assert.equal((await exitCode(guard, group.code, visit1)).data.reason, "not_inside");
+  assert.equal((await exitCode(guard, group.code, a.data.visit_id)).data.ok, true);
+  const c = await admit(guard, group.code, { ...car, plate: "CCC333GP" });
+  assert.equal(c.data.ok, true);
+  assert.equal(sql(`select status||'/'||uses from passes where id='${group.id}'`), "used/3");
+  assert.equal((await admit(guard, group.code, { ...car, plate: "DDD444GP" })).data.ok, false);
+  assert.equal((await exitCode(guard, group.code, b.data.visit_id)).data.ok, true);
+  assert.equal((await exitCode(guard, group.code)).data.ok, true);
+  assert.equal(sql(`select count(*) from visits where pass_id='${group.id}' and status='exited'`), "3");
+});
+await check("regular booking: set days, up to a year, in and out again and again", async () => {
+  assert.ok((await newPass(t2, { p_booking: "regular", p_category: "walking", p_visitor_name: "Tutor" })).error);
+  assert.ok((await newPass(t2, { p_booking: "regular", p_category: "walking", p_visitor_name: "Tutor", p_days: [dow], p_valid_until: isoDay(400) })).error);
+  const r = await newPass(t2, { p_booking: "regular", p_category: "walking", p_visitor_name: "Tutor", p_days: [dow], p_valid_until: isoDay(200) });
+  assert.equal(r.error, null);
+  for (let i = 0; i < 2; i++) {
+    assert.equal((await admit(guard, r.data.code, foot)).data.ok, true);
+    assert.equal((await admit(guard, r.data.code, foot)).data.reason, "already_inside");
+    assert.equal((await exitCode(guard, r.data.code)).data.ok, true);
+  }
+  assert.equal(sql(`select status from passes where id='${r.data.id}'`), "active");
+  const off = await newPass(t2, { p_booking: "regular", p_category: "walking", p_visitor_name: "Coach", p_days: [(dow % 7) + 1], p_valid_until: isoDay(30) });
+  assert.equal((await guard.rpc("guard_lookup_code", { p_code: off.data.code })).data.reason, "not_today");
+  assert.ok(!(await guard.rpc("guard_expected")).data.some((e) => e.visitor_name === "Coach"));
+});
+await check("resident SOS reaches the gate and the administrator, nobody else", async () => {
+  const { data: id, error } = await t2.rpc("tenant_sos", { p_note: "Someone in the garden" });
+  assert.equal(error, null);
+  assert.ok((await guard.rpc("tenant_sos", { p_note: null })).error);
+  const g = await guard.from("incidents").select("*").eq("id", id);
+  assert.equal(g.data.length, 1); assert.equal(g.data[0].kind, "sos"); assert.ok(g.data[0].unit_id);
+  assert.equal((await t2.from("incidents").select("id").eq("id", id)).data.length, 1);
+  denied(await t1.from("incidents").select("*"), "another unit's SOS");
+  assert.ok((await t1.rpc("ack_incident", { p_id: id })).error);
+  assert.equal((await guard.rpc("ack_incident", { p_id: id })).error, null);
+  assert.equal((await t2.from("incidents").select("ack_at").eq("id", id)).data[0].ack_at !== null, true);
+  await t2.rpc("tenant_sos", { p_note: null }); await t2.rpc("tenant_sos", { p_note: null });
+  assert.match((await t2.rpc("tenant_sos", { p_note: null })).error.message, /already been sent/);
+});
+await check("messages: the administrator posts, everyone signed in reads, nobody else writes", async () => {
+  assert.ok((await t1.rpc("admin_post_notice", { p_title: "Hi", p_body: "x" })).error);
+  assert.ok((await guard.rpc("admin_post_notice", { p_title: "Hi", p_body: "x" })).error);
+  assert.ok((await admin.rpc("admin_post_notice", { p_title: " ", p_body: "x" })).error);
+  const { data: id, error } = await admin.rpc("admin_post_notice", { p_title: "Water off Tuesday", p_body: "From 9 to 12." });
+  assert.equal(error, null);
+  assert.equal((await t1.from("notices").select("title")).data[0].title, "Water off Tuesday");
+  assert.equal((await guard.from("notices").select("title")).data.length, 1);
+  denied(await client().from("notices").select("*"), "notices for outsiders");
+  assert.ok((await t1.from("notices").insert({ title: "a", body: "b" })).error);
+  assert.ok((await t1.rpc("admin_delete_notice", { p_id: id })).error);
+  assert.equal((await t1.from("notices").select("id")).data.length, 1);
+  assert.equal((await admin.rpc("admin_delete_notice", { p_id: id })).error, null);
+  assert.equal((await t1.from("notices").select("id")).data.length, 0);
+});
+
 console.log("\nWorkers");
 const today = new Date(new Date().toLocaleString("en-US", { timeZone: "Africa/Johannesburg" })).getDay() || 7;
 const otherDay = (today % 7) + 1;

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { call, friendly, invoke, supabase, type Incident, type Profile, type Role, type Unit, type Visit, type Worker, type WorkerKind } from "../supabase";
+import { call, friendly, invoke, supabase, type Incident, type Notice, type Profile, type Role, type Unit, type Visit, type Worker, type WorkerKind } from "../supabase";
 import { byLabel, downloadCsv, fmtDateTime, fmtTime, minutesAgo, saDate, useLive } from "../lib";
 import { APPROVAL_LABEL, Btn, CATEGORY_LABEL, DAY_NAMES, Empty, Field, Sheet, Shell, STATUS_LABEL, StatusPill, useToast } from "../ui";
 import { Account } from "./Tenant";
@@ -33,32 +33,35 @@ export default function Admin({ profile, onSignOut, reload }: { profile: Profile
   }, [data]);
 
   const openAlerts = (data?.incidents ?? []).filter((i) => !i.ack_at);
+  const urgent = openAlerts.find((i) => i.kind !== "incident");
 
   return (
     <Shell
-      title="Jenny's Place · Admin" who={profile.full_name} onSignOut={onSignOut} tab={tab} onTab={setTab}
+      title="Jenny's Place" who={`Administrator · ${profile.full_name}`} onSignOut={onSignOut} tab={tab} onTab={setTab}
       tabs={[
-        { id: "overview", label: "Overview" },
-        { id: "visitors", label: "Visitors" },
-        { id: "people", label: "People" },
-        { id: "workers", label: "Workers" },
-        { id: "units", label: "Units" },
-        { id: "alerts", label: "Alerts", badge: openAlerts.length, alert: true },
-        { id: "audit", label: "Audit log" },
-        { id: "settings", label: "Settings" },
+        { id: "overview", label: "Overview", icon: "home" },
+        { id: "visitors", label: "Visitors", icon: "visitors" },
+        { id: "people", label: "People", icon: "people" },
+        { id: "alerts", label: "Alerts", icon: "alerts", badge: openAlerts.length, alert: true },
+        { id: "workers", label: "Workers", icon: "workers", hint: "Domestic, garden and maintenance staff and their codes" },
+        { id: "messages", label: "Messages", icon: "messages", hint: "Post a notice to all residents and the gate" },
+        { id: "units", label: "Units", icon: "units", hint: "The units in the complex" },
+        { id: "audit", label: "Audit log", icon: "audit", hint: "Everything that was done, and by whom" },
+        { id: "settings", label: "Settings", icon: "settings", hint: "Complex details, record keeping and your account" },
       ]}
     >
       {!data ? <Empty>Loading…</Empty> : (
         <>
-          {openAlerts.some((i) => i.kind === "panic") && tab !== "alerts" && (
+          {urgent && tab !== "alerts" && (
             <button className="panic-banner" onClick={() => setTab("alerts")}>
-              Panic alert from the gate, {minutesAgo(openAlerts.find((i) => i.kind === "panic")!.created_at)}. Tap to view.
+              {urgent.kind === "sos" ? `SOS from unit ${maps.unit(urgent.unit_id)}` : "Panic alert from the gate"}, {minutesAgo(urgent.created_at)}. Tap to view.
             </button>
           )}
           {tab === "overview" && <Overview data={data} maps={maps} />}
           {tab === "visitors" && <Visitors data={data} maps={maps} />}
           {tab === "people" && <People data={data} me={profile} maps={maps} refresh={refresh} />}
           {tab === "workers" && <Workers units={data.units} maps={maps} />}
+          {tab === "messages" && <NoticeBoard />}
           {tab === "units" && <Units data={data} refresh={refresh} />}
           {tab === "alerts" && <Alerts incidents={data.incidents} maps={maps} refresh={refresh} />}
           {tab === "audit" && <Audit maps={maps} />}
@@ -278,6 +281,7 @@ function People({ data, me, maps, refresh }: { data: AdminData; me: Profile; map
   const [adding, setAdding] = useState(false);
   const [picked, setPicked] = useState<Profile | null>(null);
   const [issued, setIssued] = useState<{ username: string; password: string } | null>(null);
+  const toast = useToast();
   return (
     <>
       <Btn kind="primary" big className="wide" onClick={() => setAdding(true)}>Add a person</Btn>
@@ -316,13 +320,33 @@ function People({ data, me, maps, refresh }: { data: AdminData; me: Profile; map
             <div><dt>Username</dt><dd className="mono">{issued.username}</dd></div>
             <div><dt>Temporary password</dt><dd className="mono">{issued.password}</dd></div>
           </dl>
-          <p className="muted">This password is shown once. They must choose their own password the first time they sign in. Hand it over in person or by phone, not in a group chat.</p>
-          <Btn onClick={async () => { await navigator.clipboard.writeText(`Username: ${issued.username}\nTemporary password: ${issued.password}`); }}>Copy</Btn>
-          <Btn kind="primary" onClick={() => setIssued(null)}>Done</Btn>
+          <p className="muted">This password is shown once and works once: they must choose their own password the first time they sign in. Send the invitation to the person directly, never to a group chat.</p>
+          <Btn kind="primary" big onClick={async () => {
+            const text = inviteText(issued.username, issued.password);
+            if (navigator.share) { try { await navigator.share({ text }); } catch { /* closed the share sheet */ } }
+            else { await navigator.clipboard.writeText(text); toast("Invitation copied. Paste it to the person."); }
+          }}>Send invitation</Btn>
+          <a className="btn plain big" target="_blank" rel="noreferrer"
+            href={`https://wa.me/?text=${encodeURIComponent(inviteText(issued.username, issued.password))}`}>Send on WhatsApp</a>
+          <Btn kind="quiet" onClick={() => setIssued(null)}>Done</Btn>
         </Sheet>
       )}
     </>
   );
+}
+
+/** The welcome message a new resident or guard receives, with everything needed to get started. */
+function inviteText(username: string, password: string): string {
+  return [
+    "Welcome to Jenny's Place Access Control.",
+    "",
+    `1. Open ${window.location.origin} on your phone.`,
+    `2. Sign in with username ${username} and one-time password ${password}`,
+    "3. Choose your own password when asked.",
+    "4. Add the app to your home screen: on iPhone tap Share, then Add to Home Screen; on Android tap the menu, then Install app.",
+    "",
+    "Residents create access codes for visitors in the app. The gate asks every visitor for their code on the way in and again on the way out.",
+  ].join("\n");
 }
 
 function AddPerson({ units, onClose, onDone }: { units: Unit[]; onClose: () => void; onDone: (username: string, password: string) => void }) {
@@ -477,14 +501,13 @@ function Units({ data, refresh }: { data: AdminData; refresh: () => void }) {
 function Alerts({ incidents, maps, refresh }: { incidents: Incident[]; maps: Maps; refresh: () => void }) {
   return (
     <section>
-      <h2>Alerts and incident reports</h2>
       {incidents.length === 0 ? <Empty>No alerts.</Empty> : (
         <ul className="list">
           {incidents.map((i) => (
-            <li key={i.id} className={"card visit " + (i.ack_at ? "" : i.kind === "panic" ? "denied" : "pending")}>
+            <li key={i.id} className={"card visit " + (i.ack_at ? "" : i.kind === "incident" ? "pending" : "denied")}>
               <div className="row">
                 <div className="grow">
-                  <strong>{i.kind === "panic" ? "Panic alert" : "Incident report"}</strong>
+                  <strong>{i.kind === "panic" ? "Panic alert from the gate" : i.kind === "sos" ? `SOS from unit ${maps.unit(i.unit_id)}` : "Incident report"}</strong>
                   <span className="muted">{fmtDateTime(i.created_at)} · {maps.person(i.created_by)}</span>
                 </div>
                 {i.ack_at ? <span className="pill exited">Seen</span>
@@ -657,6 +680,7 @@ const ACTION_LABEL: Record<string, string> = {
   "pass.lookup_locked": "Code entry locked after wrong codes", "visit.admitted_with_code": "Let someone in with a code",
   "visit.requested": "Logged a visitor without a code", "visit.approved": "Approved a visitor", "visit.denied": "Refused a visitor",
   "visit.entered": "Let an approved visitor in", "visit.exited": "Signed someone out", "visit.cancelled": "Cancelled a gate request",
+  "incident.sos": "Sent an SOS", "notice.posted": "Posted a message", "notice.deleted": "Deleted a message",
   "incident.panic": "Sent a panic alert", "incident.incident": "Reported an incident", "incident.acknowledged": "Marked an alert as seen",
   "identity.viewed": "Opened a visitor's ID details", "user.created": "Created an account", "user.password_reset": "Reset a password",
   "user.activated": "Reactivated an account", "user.deactivated": "Deactivated an account", "user.updated": "Edited an account",
@@ -666,6 +690,52 @@ const ACTION_LABEL: Record<string, string> = {
   "worker.code_changed": "Issued a new worker code", "worker.wrong_day": "Worker code tried on a day off",
   "vehicles.insert": "Added a vehicle", "vehicles.delete": "Removed a vehicle", "purge.run": "Old records purged",
 };
+
+// ---------------------------------------------------------------- messages
+
+function NoticeBoard() {
+  const toast = useToast();
+  const [title, setTitle] = useState("");
+  const [body, setBody] = useState("");
+  const { data, refresh } = useLive<Notice[]>(async () => {
+    const { data, error } = await supabase.from("notices").select("*").order("created_at", { ascending: false }).limit(100);
+    if (error) throw new Error(error.message);
+    return data as Notice[];
+  }, ["notices"]);
+  return (
+    <>
+      <section className="card">
+        <h2>New message</h2>
+        <p className="muted">Every resident sees it under Messages, and the guard sees it at the gate.</p>
+        <Field label="Heading"><input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} placeholder="e.g. Water off on Tuesday" /></Field>
+        <Field label="Message"><textarea rows={4} value={body} onChange={(e) => setBody(e.target.value)} maxLength={1500} /></Field>
+        <Btn kind="primary" onClick={async () => {
+          await call("admin_post_notice", { p_title: title, p_body: body });
+          setTitle(""); setBody("");
+          toast("Message posted.");
+          refresh();
+        }}>Post message</Btn>
+      </section>
+      <section>
+        <h2>Posted</h2>
+        {!data || data.length === 0 ? <Empty>Nothing posted yet.</Empty> : (
+          <ul className="list">
+            {data.map((n) => (
+              <li key={n.id} className="card message">
+                <strong>{n.title}</strong>
+                <p>{n.body}</p>
+                <div className="row">
+                  <span className="muted small grow">{fmtDateTime(n.created_at)}</span>
+                  <Btn kind="quiet" onClick={async () => { await call("admin_delete_notice", { p_id: n.id }); toast("Message deleted."); refresh(); }}>Delete</Btn>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </>
+  );
+}
 
 function Audit({ maps }: { maps: Maps }) {
   const [rows, setRows] = useState<AuditRow[]>([]);

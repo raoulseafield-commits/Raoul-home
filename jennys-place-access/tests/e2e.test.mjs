@@ -28,7 +28,14 @@ async function open(opts) {
   await page.goto(APP);
   return page;
 }
-const shot = (page, name) => page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true });
+const shot = (page, name) => page.screenshot({ path: `${SHOTS}/${name}.png` });
+// Opens a section from the bottom bar, or from the More list when it is not in the bar.
+async function nav(page, label) {
+  const inBar = page.locator("nav.tabbar button", { hasText: label });
+  if (await inBar.count()) return inBar.first().click();
+  await page.locator("nav.tabbar button", { hasText: "More" }).click();
+  await page.locator(".menu button", { hasText: label }).click();
+}
 async function signIn(page, username, password, fresh) {
   await page.getByLabel("Username").fill(username);
   await page.getByLabel("Password", { exact: true }).fill(password);
@@ -51,14 +58,14 @@ await signIn(admin, "admin", "Temp-Admin-1234", "Gatehouse-2026-keys");
 await admin.getByText("Finish setting up").waitFor();
 step("admin signs in, is forced to replace the temporary password");
 
-await admin.getByRole("button", { name: "Units" }).click();
+await nav(admin, "Units");
 await admin.getByLabel("To").fill("12");
 await admin.getByRole("button", { name: "Add range" }).click();
 await admin.getByText("12 units added.").waitFor();
 step("admin adds units 1 to 12");
 
 async function addPerson(role, name, username, unit) {
-  await admin.getByRole("button", { name: "People" }).click();
+  await nav(admin, "People");
   await admin.getByRole("button", { name: "Add a person" }).click();
   const sheet = admin.getByRole("dialog");
   await sheet.getByRole("button", { name: role, exact: true }).click();
@@ -80,7 +87,7 @@ await shot(admin, "03-admin-people");
 step("admin creates a guard and a tenant, each with a one-time temporary password");
 
 // ---- admin registers a domestic worker
-await admin.getByRole("button", { name: "Workers" }).click();
+await nav(admin, "Workers");
 await admin.getByRole("button", { name: "Register a worker" }).click();
 const wsheet = admin.getByRole("dialog");
 await wsheet.getByLabel("Full name").fill("Nomsa Zulu");
@@ -97,9 +104,8 @@ step("admin registers a domestic worker for unit 4 and gets her standing code");
 // ---- tenant creates codes
 const tenant = await open(phone);
 await signIn(tenant, "unit4", tenantPw, "Naledi-home-2026");
-await tenant.getByText("Nobody is waiting at the gate").waitFor();
-await tenant.getByRole("button", { name: "Create an access code" }).click();
 await tenant.getByText("Nomsa Zulu").waitFor();
+await shot(tenant, "04-tenant-home");
 await tenant.getByRole("button", { name: "New access code" }).click();
 await tenant.getByLabel("Visitor's name").fill("Thabo Mokoena");
 await tenant.getByLabel(/^Vehicle registration/).fill("CA 123-456");
@@ -107,16 +113,16 @@ await shot(tenant, "04a-tenant-new-code");
 await tenant.getByRole("button", { name: "Create code" }).click();
 const code = (await tenant.locator(".code-show").innerText()).trim();
 assert.match(code, /^\d{6}$/);
-await shot(tenant, "04-tenant-code");
+await shot(tenant, "04c-tenant-code");
 await tenant.getByRole("button", { name: "Close" }).click();
 await tenant.getByRole("button", { name: "New access code" }).click();
 await tenant.getByRole("button", { name: "Delivery or lift" }).click();
 await tenant.getByLabel("Service").selectOption("Uber Eats");
 await tenant.getByRole("button", { name: "Create code" }).click();
-await tenant.getByText("Delivery · Uber Eats").waitFor();
+await tenant.getByRole("dialog").getByText("Delivery · Uber Eats").waitFor();
 await tenant.getByRole("button", { name: "Close" }).click();
 await tenant.getByRole("button", { name: "New access code" }).click();
-await tenant.getByRole("button", { name: "Walking visitor" }).click();
+await tenant.getByRole("button", { name: "On foot" }).click();
 await tenant.getByLabel("Visitor's name").fill("Gogo Dlamini");
 await tenant.getByRole("button", { name: "Create code" }).click();
 const walkCode = (await tenant.locator(".code-show").innerText()).trim();
@@ -124,16 +130,36 @@ await tenant.getByRole("button", { name: "Close" }).click();
 await shot(tenant, "04b-tenant-codes");
 step("tenant sees the unit's domestic worker and creates car, delivery and walking codes");
 
+await tenant.getByRole("button", { name: "New access code" }).click();
+await tenant.getByRole("button", { name: "Group", exact: true }).click();
+await tenant.getByLabel("Name of the group or event").fill("Birthday lunch");
+await tenant.getByLabel(/^Number of guests/).fill("8");
+await shot(tenant, "04d-tenant-group");
+await tenant.getByRole("button", { name: "Create code" }).click();
+await tenant.getByRole("dialog").getByText("8 guests").waitFor();
+await tenant.getByRole("button", { name: "Close" }).click();
+await tenant.getByRole("button", { name: "New access code" }).click();
+await tenant.getByRole("button", { name: "Regular", exact: true }).click();
+await tenant.getByLabel("Visitor's name").fill("Lerato the tutor");
+for (const d of ["Mon", "Wed"]) await tenant.getByRole("button", { name: d, exact: true }).click();
+await shot(tenant, "04e-tenant-regular");
+await tenant.getByRole("button", { name: "Create code" }).click();
+await tenant.getByRole("dialog").getByText("Mon, Wed until").waitFor();
+await tenant.getByRole("button", { name: "Close" }).click();
+await tenant.getByText("0 of 8 arrived").waitFor();
+await shot(tenant, "04f-tenant-all-codes");
+step("tenant books a group of 8 on one code and a regular visitor for Mondays and Wednesdays");
+
 // ---- guard at the gate: disc, licence, code
 const guard = await open({ ...phone, permissions: ["camera"] });
 await signIn(guard, "sipho", guardPw, "Gate-duty-2026x");
 await guard.getByRole("button", { name: "Vehicle arriving" }).waitFor();
-await guard.getByRole("button", { name: /^Expected/ }).click();
+await nav(guard, "Expected");
 await guard.getByText("Thabo Mokoena").waitFor();
 await guard.getByText("Nomsa Zulu").waitFor();
 const expected = await guard.locator("main").innerText();
 assert.ok(!expected.includes(code) && !expected.includes(workerCode), "the guard's expected list must not show codes");
-await guard.getByRole("button", { name: /^Gate/ }).click();
+await nav(guard, "Gate");
 await shot(guard, "05-guard-gate");
 await guard.getByRole("button", { name: "Vehicle arriving" }).click();
 const arrive = guard.getByRole("dialog");
@@ -175,12 +201,12 @@ await arrive.getByText("Domestic worker · registered by the administrator").wai
 await shot(guard, "06b-guard-worker");
 await arrive.getByRole("button", { name: "Let in" }).click();
 await guard.getByText("Nomsa Zulu let in to unit 4.").waitFor();
-await guard.getByRole("button", { name: /^On site/ }).click();
+await nav(guard, "On site");
 await guard.locator("main").getByText("Thabo Mokoena", { exact: true }).waitFor();
 await guard.locator("main").getByText("Nomsa Zulu", { exact: true }).waitFor();
 step("domestic worker comes in on foot with her standing code");
 
-await guard.getByRole("button", { name: /^Gate/ }).click();
+await nav(guard, "Gate");
 await guard.getByRole("button", { name: "Leaving: sign out with code" }).click();
 await arrive.getByLabel("6-digit exit code").fill(walkCode);
 await arrive.getByRole("button", { name: "Sign out" }).click();
@@ -202,7 +228,7 @@ await guard.getByText("Waiting for answer").waitFor();
 await guard.getByRole("link", { name: "Call Naledi Khumalo" }).waitFor();
 await shot(guard, "07-guard-waiting");
 
-await tenant.getByRole("button", { name: /^Gate/ }).click();
+await nav(tenant, "Gate");
 await tenant.getByRole("heading", { name: "Courier Guy" }).waitFor({ timeout: 10000 });
 await shot(tenant, "08-tenant-request");
 await tenant.getByRole("button", { name: "Let them in" }).click();
@@ -226,12 +252,36 @@ await guard.getByLabel(/^Who did you speak to/).fill("Mrs Peters, unit 7");
 await guard.getByRole("button", { name: "Record refusal" }).click();
 await guard.getByText("Entry refused. Do not open the gate.").waitFor();
 
-await guard.getByRole("button", { name: /^On site/ }).click();
+await nav(guard, "On site");
 await shot(guard, "10-guard-on-site");
 await guard.locator("li.card", { hasText: "Courier Guy" }).getByRole("button", { name: "No code" }).click();
 await arrive.getByLabel(/^Why is there no code/).fill("Delivery driver, no code issued");
 await arrive.getByRole("button", { name: "Sign out" }).click();
 await guard.getByText("Courier Guy signed out.").waitFor();
+// ---- resident SOS reaches the gate; admin message reaches the resident
+await nav(tenant, "SOS");
+await shot(tenant, "10a-tenant-sos");
+await tenant.getByRole("button", { name: "Send an SOS to security" }).click();
+await tenant.getByLabel(/^What is wrong/).fill("Someone is at my back door");
+await tenant.getByRole("button", { name: "Send SOS now" }).click();
+await tenant.getByText("SOS sent. Waiting for security to answer.").waitFor();
+await guard.getByText("SOS from unit 4").waitFor({ timeout: 25000 });
+await guard.getByRole("link", { name: /^Phone 082/ }).waitFor();
+await shot(guard, "10b-guard-sos");
+await guard.getByRole("button", { name: "I am responding" }).click();
+await tenant.getByText("Security has seen your SOS and is responding.").waitFor({ timeout: 25000 });
+await shot(tenant, "10c-tenant-sos-answered");
+await nav(admin, "Messages");
+await admin.getByLabel("Heading").fill("Water off on Tuesday");
+await admin.getByLabel("Message", { exact: true }).fill("The water will be off from 9:00 to 12:00 for repairs.");
+await admin.getByRole("button", { name: "Post message" }).click();
+await admin.getByText("Message posted.").waitFor();
+await tenant.locator("nav.tabbar button", { hasText: "Messages" }).locator(".badge").waitFor({ timeout: 25000 });
+await nav(tenant, "Messages");
+await tenant.getByText("Water off on Tuesday").waitFor();
+await shot(tenant, "10d-tenant-messages");
+step("resident SOS alerts the guard, who answers it; an admin message reaches the resident");
+
 await guard.getByRole("button", { name: "Panic" }).click();
 await guard.getByRole("button", { name: "Send panic alert" }).click();
 await guard.getByText("Panic alert sent.").waitFor();
@@ -239,12 +289,13 @@ step("guard records a phone refusal, signs a visitor out without a code (with a 
 
 // ---- admin sees everything
 await admin.getByRole("button", { name: /Panic alert from the gate/ }).waitFor({ timeout: 25000 });
-await admin.getByRole("button", { name: "Overview" }).click();
+await nav(admin, "Overview");
 await shot(admin, "11-admin-overview");
 await admin.getByRole("button", { name: /Panic alert from the gate/ }).click();
 await admin.getByRole("button", { name: "Mark as seen" }).click();
-await admin.getByText("Seen", { exact: true }).waitFor();
-await admin.getByRole("button", { name: "Visitors" }).click();
+await admin.getByRole("button", { name: "Mark as seen" }).waitFor({ state: "detached" });
+await admin.getByText("SOS from unit 4").waitFor();
+await nav(admin, "Visitors");
 await admin.getByText("4 visits").waitFor();
 await admin.locator("main").getByText("Thabo Mokoena", { exact: true }).click();
 await admin.getByText("CA123456 · White VOLKSWAGEN POLO").waitFor();
@@ -255,14 +306,15 @@ await admin.getByText("9001015009087").waitFor();
 await admin.getByRole("img", { name: "Licence card" }).waitFor();
 await shot(admin, "12-admin-visit-detail");
 await admin.getByRole("button", { name: "Close" }).click();
-await admin.getByRole("button", { name: "Audit log" }).click();
+await nav(admin, "Audit log");
 await admin.getByText("Opened a visitor's ID details").waitFor();
 await admin.getByText("Sent a panic alert").waitFor();
+await admin.getByText("Sent an SOS").waitFor();
 await shot(admin, "13-admin-audit");
 step("admin gets the panic alert live, opens ID details and photo, and the audit log shows it all");
 
 // ---- deactivation locks the guard out
-await admin.getByRole("button", { name: "People" }).click();
+await nav(admin, "People");
 await admin.locator("main").getByText("Sipho Dlamini", { exact: true }).click();
 await admin.getByRole("button", { name: "Deactivate account" }).click();
 await admin.getByText("Deactivated", { exact: true }).waitFor();
@@ -271,11 +323,11 @@ await guard.getByText("This account is not active").waitFor();
 step("deactivating the guard signs him out and blocks sign-in");
 
 // ---- tenant history + account
-await tenant.getByRole("button", { name: "History" }).click();
+await nav(tenant, "Visitor history");
 await tenant.locator("main").getByText("Courier Guy", { exact: true }).waitFor();
 await tenant.locator("main").getByText("Nomsa Zulu", { exact: true }).waitFor();
 assert.ok(!(await tenant.locator("main").innerText()).includes("Unknown Salesman"), "tenant must not see other units' visitors");
-await tenant.getByRole("button", { name: "Account" }).click();
+await nav(tenant, "Settings");
 await tenant.getByLabel("Number plate").fill("cy 99 zz gp");
 await tenant.getByRole("button", { name: "Add", exact: true }).click();
 await tenant.getByText("CY99ZZGP").waitFor();

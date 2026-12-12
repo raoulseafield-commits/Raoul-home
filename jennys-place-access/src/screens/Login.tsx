@@ -34,10 +34,13 @@ export default function Login({ notice, clearNotice }: { notice: string | null; 
 
   return (
     <div className="login">
-      <form onSubmit={submit} className="login-card">
-        <img src="/icon.svg" alt="" width="64" height="64" />
+      <div className="login-band">
+        <img src="/logo.svg" alt="" width="84" height="84" />
         <h1>Jenny's Place</h1>
-        <p className="muted">Gate access control</p>
+        <p>Access Control</p>
+      </div>
+      <form onSubmit={submit} className="login-card">
+        <h2>Sign in</h2>
         {notice && <p className="notice">{notice}</p>}
         <label className="field">
           <span className="field-label">Username</span>
@@ -51,8 +54,11 @@ export default function Login({ notice, clearNotice }: { notice: string | null; 
         </label>
         {error && <p className="error" role="alert">{error}</p>}
         <button className="btn primary big" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
-        <p className="muted small">Accounts are issued by the complex administrator.</p>
       </form>
+      <p className="muted small login-foot">
+        Your username and one-time password come from the complex administrator. Residents create access codes
+        for visitors here; the gate checks every code on the way in and out.
+      </p>
     </div>
   );
 }
