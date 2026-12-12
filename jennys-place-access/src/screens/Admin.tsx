@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { call, friendly, invoke, supabase, type Incident, type Notice, type Profile, type Role, type Unit, type Visit, type Worker, type WorkerKind } from "../supabase";
 import { byLabel, downloadCsv, fmtDateTime, fmtTime, minutesAgo, saDate, useLive } from "../lib";
 import { APPROVAL_LABEL, Btn, CATEGORY_LABEL, DAY_NAMES, Empty, Field, Sheet, Shell, STATUS_LABEL, StatusPill, useToast } from "../ui";
-import { Account } from "./Tenant";
+import { Account, ExitCode } from "./Tenant";
 
 type AdminData = { units: Unit[]; people: Profile[]; visits: Visit[]; incidents: Incident[] };
 
@@ -218,6 +218,10 @@ type Identity = { scanned_name: string | null; id_number: string | null; licence
 function VisitDetail({ visit: v, maps, onClose }: { visit: Visit; maps: Maps; onClose: () => void }) {
   const [identity, setIdentity] = useState<Identity | null | "none">(null);
   const [photos, setPhotos] = useState<{ label: string; url: string }[]>([]);
+  const [exitCode, setExitCode] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const toast = useToast();
 
   async function reveal() {
     const found = await call<Identity | null>("admin_get_identity", { p_visit_id: v.id });
@@ -249,6 +253,27 @@ function VisitDetail({ visit: v, maps, onClose }: { visit: Visit; maps: Maps; on
       <dl className="facts">
         {facts.filter(([, val]) => val).map(([k, val]) => (<div key={k}><dt>{k}</dt><dd>{val}</dd></div>))}
       </dl>
+      {v.status === "on_site" && (note === null ? (
+        <div className="btn-row two">
+          <Btn onClick={() => setExitCode(true)}>New exit code</Btn>
+          <Btn kind="quiet" onClick={() => setNote("")}>Sign out without a code</Btn>
+        </div>
+      ) : (
+        <>
+          <Field label="Why is there no code?" hint="this is recorded">
+            <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder="e.g. resident cannot be reached" />
+          </Field>
+          {error && <p className="error" role="alert">{error}</p>}
+          <Btn kind="primary" onClick={async () => {
+            try {
+              await call("guard_exit", { p_visit_id: v.id, p_note: note });
+              toast(`${v.visitor_name} signed out.`);
+              onClose();
+            } catch (e) { setError(friendly(e instanceof Error ? e.message : String(e))); }
+          }}>Sign out</Btn>
+        </>
+      ))}
+      {exitCode && <ExitCode visit={v} onClose={() => setExitCode(false)} />}
       {identity === null && (
         <>
           <Btn onClick={reveal}>Show ID details and photos</Btn>
@@ -681,7 +706,7 @@ const ACTION_LABEL: Record<string, string> = {
   "pass.created": "Created an access code", "pass.cancelled": "Cancelled an access code", "pass.lookup_failed": "Entered a wrong code",
   "pass.lookup_locked": "Code entry locked after wrong codes", "visit.admitted_with_code": "Let someone in with a code",
   "visit.requested": "Logged a visitor without a code", "visit.approved": "Approved a visitor", "visit.denied": "Refused a visitor",
-  "visit.entered": "Let an approved visitor in", "visit.exited": "Signed someone out", "visit.cancelled": "Cancelled a gate request",
+  "visit.entered": "Let an approved visitor in", "visit.exited": "Signed someone out", "visit.exit_code_issued": "Gave a visitor a new exit code", "visit.cancelled": "Cancelled a gate request",
   "banned.added": "Added to the banned list", "banned.removed": "Removed from the banned list",
   "banned.stopped": "Banned vehicle or person stopped at the gate",
   "incident.sos": "Sent an SOS", "notice.posted": "Posted a message", "notice.deleted": "Deleted a message",

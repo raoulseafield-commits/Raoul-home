@@ -5,7 +5,7 @@ A web app (installable on any phone) for the gate at Jenny's Place.
 | Who | What they do |
 | --- | --- |
 | **Administrator** | Adds units, creates and removes accounts, registers domestic, garden and maintenance workers and issues their standing codes, sees the full visitor log, ID details and photos, alerts, and the audit log. Sets how long records are kept. |
-| **Guard** | For a vehicle: scans the licence disc, scans the driver's licence, then asks for the code. On foot: the code. On the way out asks for the same code. Logs visitors without a code and asks the tenant, checks resident number plates, reports incidents, panic button. |
+| **Guard** | For a vehicle: scans the licence disc, scans the driver's licence, then asks for the code. On foot: the code. On the way out asks for the same code; nobody leaves without one, and a visitor who lost theirs gets a new exit code from the resident. Logs visitors without a code and asks the tenant, checks resident number plates, reports incidents, panic button. |
 | **Tenant** | Creates access codes for a visitor by car, a walking visitor or a delivery (Uber, Uber Eats, Mr D, courier and so on), approves or refuses visitors waiting at the gate, sees their own unit's history, lists their vehicles. |
 
 ## How the gate works
@@ -19,7 +19,7 @@ A web app (installable on any phone) for the gate at Jenny's Place.
 ## The resident app
 
 - **Access Codes**: once-off (one visitor, one visit), group (one code for up to 50 guests, each still scanned at the gate) and regular (a standing code for set weekdays, up to a year). Every code is used on the way in and again on the way out.
-- **Gate**: answer a visitor who arrived without a code.
+- **Gate**: answer a visitor who arrived without a code, and give a visitor who lost their code a new one to leave with.
 - **SOS**: alerts the guard and the administrator with the resident's unit and phone number; the guard answers it.
 - **Messages**: notices posted by the administrator.
 - **More**: visitor history, vehicles, details and password.

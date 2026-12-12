@@ -128,7 +128,7 @@ export default function Guard({ profile, onSignOut }: { profile: Profile; onSign
           {tab === "gate" && (
             <GateTab data={data} waiting={waiting} justDenied={justDenied} unitLabel={unitLabel} refresh={refresh} />
           )}
-          {tab === "onsite" && <OnSiteTab visits={onSite} unitLabel={unitLabel} refresh={refresh} />}
+          {tab === "onsite" && <OnSiteTab visits={onSite} unitLabel={unitLabel} />}
           {tab === "expected" && (
             <section>
               <p className="muted">People with a code for today. Still ask for the code at the gate.</p>
@@ -433,13 +433,13 @@ function Leave({ onClose, onDone }: { onClose: () => void; onDone: (message: str
         </>
       ) : (
         <form className="code-card" onSubmit={(e) => e.preventDefault()}>
-          <p className="muted center">Ask for the same code they used to come in.</p>
+          <p className="muted center">Ask for the code they came in with, or the new one the resident gave them.</p>
           <CodeInput value={code} onChange={(v) => { setCode(v); setError(null); }} label="6-digit exit code" />
           {error && <p className="error" role="alert">{error}</p>}
           <Btn kind="primary" big type="submit" disabled={code.length !== 6} onClick={() => signOut()}>Sign out</Btn>
         </form>
       )}
-      <p className="muted small center">Lost the code? Find the person under On site and sign them out with a reason.</p>
+      <p className="muted small center">Lost the code? They must ask the resident they visited for a new code. Nobody leaves without one.</p>
     </Sheet>
   );
 }
@@ -527,11 +527,8 @@ function WaitingCard({ visit, unit, tenants, refresh }: {
 
 // ---------------------------------------------------------------- on site
 
-function OnSiteTab({ visits, unitLabel, refresh }: { visits: Visit[]; unitLabel: (id: string | null) => string; refresh: () => void }) {
-  const toast = useToast();
+function OnSiteTab({ visits, unitLabel }: { visits: Visit[]; unitLabel: (id: string | null) => string }) {
   const [q, setQ] = useState("");
-  const [leaving, setLeaving] = useState<Visit | null>(null);
-  const [note, setNote] = useState("");
   const needle = q.trim().toUpperCase();
   const shown = visits.filter(
     (v) => !needle || v.visitor_name.toUpperCase().includes(needle) || (v.vehicle_plate ?? "").includes(needle.replace(/\s/g, "")) || unitLabel(v.unit_id).toUpperCase() === needle,
@@ -551,25 +548,11 @@ function OnSiteTab({ visits, unitLabel, refresh }: { visits: Visit[]; unitLabel:
                   {[CATEGORY_LABEL[v.category ?? ""], v.vehicle_plate ?? (v.on_foot ? "on foot" : null), `in ${fmtTime(v.entry_at)}`, minutesAgo(v.entry_at!)].filter(Boolean).join(" · ")}
                 </span>
               </div>
-              <Btn kind="quiet" onClick={() => { setNote(""); setLeaving(v); }}>No code</Btn>
             </li>
           ))}
         </ul>
       )}
-      <p className="muted small">People leaving give their code under Gate, Leaving. Use "No code" only when the code is lost.</p>
-      {leaving && (
-        <Sheet title={`Sign out ${leaving.visitor_name} without a code`} onClose={() => setLeaving(null)}>
-          <Field label="Why is there no code?" hint="this is recorded">
-            <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder="e.g. lost the message, phone flat" />
-          </Field>
-          <Btn kind="primary" big onClick={async () => {
-            await call("guard_exit", { p_visit_id: leaving.id, p_note: note });
-            toast(`${leaving.visitor_name} signed out.`);
-            setLeaving(null);
-            refresh();
-          }}>Sign out</Btn>
-        </Sheet>
-      )}
+      <p className="muted small">Nobody leaves without a code. People leaving give their code under Gate, Leaving. If the code is lost, the resident they visited gives them a new one from the app.</p>
     </section>
   );
 }

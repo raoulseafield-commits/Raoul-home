@@ -221,14 +221,35 @@ await check("the same code signs the visitor out, once", async () => {
   assert.equal((await guard.rpc("guard_exit_with_code", { p_code: pass1.code })).data.reason, "not_found"); // wrong code no. 1
   assert.equal((await admit(guard, pass1.code, car)).data.reason, "not_found"); // wrong code no. 2
 });
-await check("walking code works on foot; leaving without the code needs a reason", async () => {
+await check("nobody leaves without a code: the guard cannot sign out on a reason, the resident issues a new code", async () => {
   const { data } = await admit(guard, passWalk.code, foot);
   assert.equal(data.ok, true);
   assert.equal(sql(`select on_foot||'/'||coalesce(vehicle_plate,'-') from visits where id='${data.visit_id}'`), "true/-");
-  assert.ok((await guard.rpc("guard_exit", { p_visit_id: data.visit_id, p_note: " " })).error);
-  assert.ok((await t1.rpc("guard_exit", { p_visit_id: data.visit_id, p_note: "let me out" })).error);
-  assert.equal((await guard.rpc("guard_exit", { p_visit_id: data.visit_id, p_note: "Phone was flat" })).error, null);
-  assert.equal(sql(`select exit_note from visits where id='${data.visit_id}'`), "Phone was flat");
+  assert.ok((await guard.rpc("guard_exit", { p_visit_id: data.visit_id, p_note: "Phone was flat" })).error, "guard");
+  assert.ok((await t1.rpc("guard_exit", { p_visit_id: data.visit_id, p_note: "let me out" })).error, "tenant");
+  assert.equal(sql(`select status from visits where id='${data.visit_id}'`), "on_site");
+  // only the unit that was visited, or the admin, can make the new code
+  assert.ok((await guard.rpc("issue_exit_code", { p_visit_id: data.visit_id })).error, "guard issue");
+  assert.ok((await t2.rpc("issue_exit_code", { p_visit_id: data.visit_id })).error, "other unit");
+  denied(await guard.from("exit_codes").select("*"), "exit_codes guard");
+  denied(await t1.from("exit_codes").select("*"), "exit_codes tenant");
+  const first = (await t1.rpc("issue_exit_code", { p_visit_id: data.visit_id })).data.code;
+  const second = (await t1.rpc("issue_exit_code", { p_visit_id: data.visit_id })).data.code;
+  assert.match(second, /^\d{6}$/); assert.notEqual(first, second);
+  assert.equal(sql(`select count(*) from exit_codes where code='${first}'`), "0"); // replaced
+  // a replacement code never lets anyone in
+  assert.equal((await admit(guard, second, foot)).data.reason, "already_inside");
+  const out = await guard.rpc("guard_exit_with_code", { p_code: second });
+  assert.equal(out.data.ok, true);
+  assert.equal(sql(`select status from visits where id='${data.visit_id}'`), "exited");
+  assert.ok((await t1.rpc("issue_exit_code", { p_visit_id: data.visit_id })).error, "already left");
+});
+await check("the administrator can still sign someone out without a code, with a reason", async () => {
+  const again = await newPass(t1, { p_visitor_name: "Lost Phone", p_category: "walking" });
+  const { data } = await admit(guard, again.data.code, foot);
+  assert.ok((await admin.rpc("guard_exit", { p_visit_id: data.visit_id, p_note: " " })).error);
+  assert.equal((await admin.rpc("guard_exit", { p_visit_id: data.visit_id, p_note: "Resident unreachable" })).error, null);
+  assert.equal(sql(`select exit_note from visits where id='${data.visit_id}'`), "Resident unreachable");
 });
 
 console.log("\nBookings, SOS and messages");

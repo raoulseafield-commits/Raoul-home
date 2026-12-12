@@ -77,6 +77,7 @@ export default function Tenant({ profile, onSignOut, reload }: { profile: Profil
 function Home({ pending, visits, refresh, goCodes }: { pending: Visit[]; visits: Visit[]; refresh: () => void; goCodes: () => void }) {
   const toast = useToast();
   const onSite = visits.filter((v) => v.status === "on_site");
+  const [leaving, setLeaving] = useState<Visit | null>(null);
   const decide = (v: Visit, approve: boolean) => async () => {
     await call("tenant_decide", { p_visit_id: v.id, p_approve: approve });
     toast(approve ? `${v.visitor_name} may come in.` : `${v.visitor_name} was refused.`);
@@ -112,13 +113,47 @@ function Home({ pending, visits, refresh, goCodes }: { pending: Visit[]; visits:
                   <strong>{v.visitor_name}</strong>
                   <span className="muted">{[v.vehicle_plate, `in at ${fmtTime(v.entry_at)}`].filter(Boolean).join(" · ")}</span>
                 </div>
-                <StatusPill status={v.status} />
+                <Btn kind="quiet" onClick={() => setLeaving(v)}>New exit code</Btn>
               </li>
             ))}
           </ul>
         )}
+        <p className="muted small">Visitors need their code to leave. If one has lost it, give them a new exit code here.</p>
       </section>
+      {leaving && <ExitCode visit={leaving} onClose={() => setLeaving(null)} />}
     </>
+  );
+}
+
+/** A replacement code for a visitor who is inside and has lost theirs. */
+export function ExitCode({ visit, onClose }: { visit: Visit; onClose: () => void }) {
+  const [code, setCode] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  async function issue() {
+    setError(null);
+    try {
+      setCode((await call<{ code: string }>("issue_exit_code", { p_visit_id: visit.id })).code);
+    } catch (e) {
+      setError(friendly(e instanceof Error ? e.message : String(e)));
+    }
+  }
+  const text = code && `Jenny's Place: your code to leave is ${code}. Give it to the guard at the gate.`;
+  return (
+    <Sheet title={`Exit code for ${visit.visitor_name}`} onClose={onClose}>
+      {code ? (
+        <>
+          <div className="code-show" aria-label={`Exit code ${code.split("").join(" ")}`}>{code}</div>
+          <p className="muted center">Give this to {visit.visitor_name}. The guard signs them out with it. It only works for this visit.</p>
+          <a className="btn primary big" href={`https://wa.me/?text=${encodeURIComponent(text!)}`} target="_blank" rel="noreferrer">Send on WhatsApp</a>
+        </>
+      ) : (
+        <>
+          <p className="muted">{visit.visitor_name} cannot leave without a code. Make a new one only if they have lost the code they came in with.</p>
+          {error && <p className="error" role="alert">{error}</p>}
+          <Btn kind="primary" big onClick={issue}>Make a new exit code</Btn>
+        </>
+      )}
+    </Sheet>
   );
 }
 

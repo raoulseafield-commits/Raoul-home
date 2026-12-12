@@ -254,8 +254,17 @@ await guard.getByText("Entry refused. Do not open the gate.").waitFor();
 
 await nav(guard, "On site");
 await shot(guard, "10-guard-on-site");
-await guard.locator("li.card", { hasText: "Courier Guy" }).getByRole("button", { name: "No code" }).click();
-await arrive.getByLabel(/^Why is there no code/).fill("Delivery driver, no code issued");
+assert.equal(await guard.getByRole("button", { name: "No code" }).count(), 0, "the guard cannot sign anyone out without a code");
+// the resident gives the visitor a new code to leave with
+await nav(tenant, "Gate");
+await tenant.locator("li", { hasText: "Courier Guy" }).getByRole("button", { name: "New exit code" }).click();
+await tenant.getByRole("button", { name: "Make a new exit code" }).click();
+const exitCode = (await tenant.getByRole("dialog").locator(".code-show").innerText()).replace(/\D/g, "");
+await shot(tenant, "10b-tenant-exit-code");
+await tenant.getByRole("dialog").getByRole("button", { name: /close/i }).click().catch(() => tenant.keyboard.press("Escape"));
+await nav(guard, "Gate");
+await guard.getByRole("button", { name: "Leaving: sign out with code" }).click();
+await arrive.getByLabel("6-digit exit code").fill(exitCode);
 await arrive.getByRole("button", { name: "Sign out" }).click();
 await guard.getByText("Courier Guy signed out.").waitFor();
 // ---- banned list: the gate is warned at the scan
@@ -302,7 +311,7 @@ step("resident SOS alerts the guard, who answers it; an admin message reaches th
 await guard.getByRole("button", { name: "Panic" }).click();
 await guard.getByRole("button", { name: "Send panic alert" }).click();
 await guard.getByText("Panic alert sent.").waitFor();
-step("guard records a phone refusal, signs a visitor out without a code (with a reason), sends a panic alert");
+step("guard records a phone refusal, signs a visitor out on a new exit code from the resident, sends a panic alert");
 
 // ---- admin sees everything
 await admin.getByRole("button", { name: /Panic alert from the gate/ }).waitFor({ timeout: 25000 });
