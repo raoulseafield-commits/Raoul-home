@@ -30,15 +30,28 @@ self.addEventListener("fetch", (e) => {
   }
 });
 
-// A notification from the gate: a visitor is waiting, or the gate is calling.
+// A notification from the gate. A visitor waiting is one quiet alert. A call
+// is sent again every few seconds while it is unanswered, and each one alerts
+// afresh, so the phone keeps ringing until someone answers or the call ends.
 self.addEventListener("push", (e) => {
   let d = {};
   try { d = e.data.json(); } catch { /* empty or unreadable message */ }
-  e.waitUntil(self.registration.showNotification(d.title || "Jenny's Place", {
-    body: d.body || "", tag: d.tag || "gate", renotify: true, requireInteraction: true,
-    icon: "/icon-192.png", badge: "/icon-192.png",
-    vibrate: d.kind === "call" ? [400, 200, 400, 200, 400, 200, 400] : [300, 150, 300],
-  }));
+  const call = d.kind === "call";
+  const over = d.kind === "call-over";
+  const show = async () => {
+    if (call || over) {
+      // clear the previous ring so the next one sounds and buzzes again
+      for (const n of await self.registration.getNotifications({ tag: "gate-call" })) n.close();
+    }
+    await self.registration.showNotification(d.title || "Jenny's Place", {
+      body: d.body || "", tag: call || over ? "gate-call" : d.tag || "gate",
+      renotify: !over, silent: over, requireInteraction: !over,
+      icon: "/icon-192.png", badge: "/icon-192.png",
+      vibrate: over ? [] : call ? [900, 300, 900, 300, 900, 300, 900] : [300, 150, 300],
+      actions: call ? [{ action: "answer", title: "Answer" }] : [],
+    });
+  };
+  e.waitUntil(show());
 });
 // Tapping it opens the app on the Gate screen.
 self.addEventListener("notificationclick", (e) => {

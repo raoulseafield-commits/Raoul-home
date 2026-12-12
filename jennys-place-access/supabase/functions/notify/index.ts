@@ -57,7 +57,27 @@ Deno.serve(async (req) => {
   if (!UUID.test(visitId)) return json({ error: "Unknown visitor." }, 400);
 
   const visit = (await service("GET", `/rest/v1/visits?id=eq.${visitId}&select=unit_id,visitor_name,purpose,status,created_at`)).data?.[0];
-  if (!visit || visit.status !== "pending") return json({ sent: 0, reason: "not waiting" });
+  if (!visit) return json({ sent: 0, reason: "not waiting" });
+
+  // A call rings for as long as it is unanswered: the gate asks again every few
+  // seconds, and once more when it is over so the ringing stops on every phone.
+  let payload: Record<string, unknown>;
+  let ttl = 120;
+  if (isCall) {
+    const last = (await service("GET", `/rest/v1/gate_calls?visit_id=eq.${visitId}&select=status,created_at&order=created_at.desc&limit=1`)).data?.[0];
+    if (!last || Date.now() - new Date(last.created_at).getTime() > 5 * 60000) return json({ sent: 0, reason: "no call" });
+    if (last.status === "ringing") {
+      payload = { kind: "call", title: "The gate is calling", body: `${visit.visitor_name} is at the gate. Tap to answer.` };
+      ttl = 15; // a ring that arrives late is worse than none
+    } else {
+      const missed = last.status === "missed";
+      payload = { kind: "call-over", title: missed ? "Missed call from the gate" : "The gate call has ended",
+        body: missed ? `${visit.visitor_name} is at the gate. Open the app to let them in or refuse.` : `About ${visit.visitor_name}.` };
+    }
+  } else {
+    if (visit.status !== "pending") return json({ sent: 0, reason: "not waiting" });
+    payload = { kind: "visitor", title: "Visitor at the gate", body: `${visit.visitor_name}${visit.purpose ? ` (${visit.purpose})` : ""} is waiting. Open the app to let them in or refuse.`, tag: "visit-" + visitId };
+  }
 
   const keys = await vapid();
   if (!keys) return json({ sent: 0, reason: "not configured" });
@@ -67,14 +87,10 @@ Deno.serve(async (req) => {
   const ids = tenants.map((t: { id: string }) => t.id).join(",");
   const subs = (await service("GET", `/rest/v1/push_subscriptions?user_id=in.(${ids})&select=id,endpoint,p256dh,auth`)).data ?? [];
 
-  const payload = isCall
-    ? { kind: "call", title: "The gate is calling", body: `${visit.visitor_name} is at the gate. Open the app to answer.`, tag: "gate-call" }
-    : { kind: "visitor", title: "Visitor at the gate", body: `${visit.visitor_name}${visit.purpose ? ` (${visit.purpose})` : ""} is waiting. Open the app to let them in or refuse.`, tag: "visit-" + visitId };
-
   let sent = 0;
   await Promise.all(subs.map(async (s: { id: string; endpoint: string; p256dh: string; auth: string }) => {
     try {
-      const status = await send(s, payload, keys);
+      const status = await send(s, payload, keys, ttl);
       if (status >= 200 && status < 300) sent++;
       else if (status === 404 || status === 410) await service("DELETE", `/rest/v1/push_subscriptions?id=eq.${s.id}`);
     } catch { /* one unreachable phone must not stop the others */ }

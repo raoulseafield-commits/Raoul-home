@@ -161,6 +161,20 @@ export function CallFromGate({ visit, unit, canCall }: { visit: Visit; unit: str
     return () => clearTimeout(timer);
   }, [id, status]);
 
+  // keep the residents' phones ringing until someone answers, then tell them it is over
+  const rang = useRef(false);
+  useEffect(() => {
+    if (!id) { rang.current = false; return; }
+    const tell = () => invoke("notify", { visit_id: visit.id, kind: "call" }).catch(() => {});
+    if (status !== "ringing") {
+      if (rang.current) { rang.current = false; tell(); }
+      return;
+    }
+    rang.current = true;
+    const timer = setInterval(tell, 4000);
+    return () => clearInterval(timer);
+  }, [id, status, visit.id]);
+
   async function start() {
     const callId = await call<string>("guard_start_call", { p_visit_id: visit.id });
     setId(callId);
@@ -169,7 +183,10 @@ export function CallFromGate({ visit, unit, canCall }: { visit: Visit; unit: str
       .then((r) => setReach(r.devices ?? 0), () => {});
   }
   async function close() {
-    if (id && live) await call("end_gate_call", { p_call_id: id }).catch(() => {});
+    if (id && live) {
+      await call("end_gate_call", { p_call_id: id }).catch(() => {});
+      if (rang.current) invoke("notify", { visit_id: visit.id, kind: "call" }).catch(() => {}); // stop the ringing
+    }
     setId(null);
   }
   const text: Record<GateCall["status"], string> = {

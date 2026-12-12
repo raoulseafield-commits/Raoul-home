@@ -283,6 +283,8 @@ await check("notification subscriptions are private and only the gate can send o
   assert.ok((await t1.functions.invoke("notify", { body: { visit_id: visit1 } })).error, "tenant sending a notification");
   assert.ok((await client().functions.invoke("notify", { body: { visit_id: visit1 } })).error, "outsider sending a notification");
   assert.equal((await guard.functions.invoke("notify", { body: { visit_id: visit1 } })).data.sent, 0); // not waiting
+  assert.equal((await guard.functions.invoke("notify", { body: { visit_id: visit1, kind: "call" } })).data.reason, "no call", "ringing without a call");
+  assert.ok((await t1.functions.invoke("notify", { body: { visit_id: visit1, kind: "call" } })).error, "tenant ringing a unit");
   const key = await t1.functions.invoke("notify", { body: { kind: "key" } });
   assert.match(key.data.key, /^B[\w-]{86}$/, "public key for a signed-in resident");
   assert.equal((await t2.functions.invoke("notify", { body: { kind: "key" } })).data.key, key.data.key, "one key for everyone");
