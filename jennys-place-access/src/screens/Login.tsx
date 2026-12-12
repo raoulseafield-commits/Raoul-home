@@ -35,11 +35,10 @@ export default function Login({ notice, clearNotice }: { notice: string | null; 
   return (
     <div className="login">
       <div className="login-band">
-        <img src="/logo.svg" alt="" width="84" height="84" />
-        <h1>Jenny's Place</h1>
-        <p>Access Control</p>
+        <h1 className="sr-only">Jenny's Place</h1>
       </div>
       <form onSubmit={submit} className="login-card">
+        <p className="eyebrow">Access Control</p>
         <h2>Sign in</h2>
         {notice && <p className="notice">{notice}</p>}
         <label className="field">

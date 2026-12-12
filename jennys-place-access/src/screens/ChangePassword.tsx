@@ -48,11 +48,10 @@ export default function ChangePassword({ profile, onDone, onSignOut }: { profile
   return (
     <div className="login">
       <div className="login-band">
-        <img src="/logo.svg" alt="" width="84" height="84" />
-        <h1>Jenny's Place</h1>
-        <p>Access Control</p>
+        <h1 className="sr-only">Jenny's Place</h1>
       </div>
       <div className="login-card">
+        <p className="eyebrow">Access Control</p>
         <h2>Choose your own password</h2>
         <p className="muted">
           Welcome, {profile.full_name}. The password you were given is temporary. Choose a new one that only you know before you continue.

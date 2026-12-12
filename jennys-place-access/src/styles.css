@@ -84,16 +84,25 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .chip.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 
 /* ---- sign in ---- */
-.splash { min-height: 100dvh; display: grid; place-items: center; color: var(--muted); font-weight: 600; }
-.login { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; }
-.login-band {
-  width: 100%; display: grid; justify-items: center; gap: 10px; text-align: center; color: #fff;
-  padding: calc(44px + env(safe-area-inset-top)) 20px 76px;
+.splash {
+  min-height: 100dvh; display: grid; place-items: center;
   background: linear-gradient(160deg, var(--brand) 0%, var(--brand-deep) 100%);
 }
-.login-band img { border-radius: 22px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25); }
-.login-band h1 { font-size: 1.7rem; }
-.login-band p { color: rgba(255, 255, 255, 0.82); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.login { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; }
+.login-band {
+  width: 100%; height: 440px;
+  background:
+    linear-gradient(180deg, rgba(9, 63, 70, 0) 70%, rgba(9, 63, 70, 0.9) 100%),
+    linear-gradient(90deg, var(--brand-deep) calc(50% - 219px), rgba(9, 63, 70, 0) calc(50% - 175px), rgba(9, 63, 70, 0) calc(50% + 175px), var(--brand-deep) calc(50% + 219px)),
+    url("/sign.jpg") center / auto 100% no-repeat, var(--brand-deep);
+}
+@media (max-width: 520px) {
+  .login-band { height: 100vw; max-height: 52dvh; background:
+    linear-gradient(180deg, rgba(9, 63, 70, 0) 70%, rgba(9, 63, 70, 0.9) 100%),
+    url("/sign.jpg") center 40% / cover no-repeat, var(--brand-deep); }
+}
+.eyebrow { font-weight: 650; letter-spacing: 0.14em; text-transform: uppercase; font-size: 0.75rem; color: var(--accent); margin-bottom: -10px; }
 .login-card {
   width: calc(100% - 32px); max-width: 420px; display: grid; gap: 16px; margin-top: -48px; padding: 22px 20px;
   background: var(--surface); border-radius: 20px; box-shadow: var(--shadow);
