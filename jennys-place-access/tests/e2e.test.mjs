@@ -258,6 +258,23 @@ await guard.locator("li.card", { hasText: "Courier Guy" }).getByRole("button", {
 await arrive.getByLabel(/^Why is there no code/).fill("Delivery driver, no code issued");
 await arrive.getByRole("button", { name: "Sign out" }).click();
 await guard.getByText("Courier Guy signed out.").waitFor();
+// ---- banned list: the gate is warned at the scan
+await nav(admin, "Banned list");
+await admin.getByLabel("Name or description").fill("White Polo");
+await admin.getByLabel(/^Number plate/).fill("CA 123-456");
+await admin.getByLabel("Reason").fill("Break-in at unit 3");
+await admin.getByRole("button", { name: "Add to banned list" }).click();
+await admin.getByText("Added to the banned list.").waitFor();
+await shot(admin, "09b-admin-banned");
+await nav(guard, "Gate");
+await guard.getByRole("button", { name: "Vehicle arriving" }).click();
+await arrive.getByLabel("Photo of the licence disc barcode").setInputFiles(DISC);
+await arrive.getByText("Banned: do not let in").waitFor();
+await arrive.getByText("White Polo · Break-in at unit 3").waitFor();
+await shot(guard, "09c-guard-banned");
+await guard.getByRole("button", { name: "Close" }).click();
+step("a banned number plate raises a warning at the gate as soon as the disc is scanned");
+
 // ---- resident SOS reaches the gate; admin message reaches the resident
 await nav(tenant, "SOS");
 await shot(tenant, "10a-tenant-sos");

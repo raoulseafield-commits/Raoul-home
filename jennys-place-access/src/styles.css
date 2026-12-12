@@ -354,3 +354,4 @@ figcaption { font-size: 0.85rem; color: var(--muted); margin-top: 4px; }
 .message.unread { border-left: 5px solid var(--accent); }
 .profile-band { display: flex; align-items: center; gap: 14px; }
 .profile-band .avatar { width: 56px; height: 56px; font-size: 1.2rem; }
+.sos-banner.banned { margin: 0; }

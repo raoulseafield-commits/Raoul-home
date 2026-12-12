@@ -217,6 +217,18 @@ function Arrive({ onFoot, units, onClose, onDone }: {
   const set = (patch: Partial<Capture>) => setC((old) => ({ ...old, ...patch }));
   const go = (next: typeof step) => { setTyping(false); setError(null); setStep(next); };
 
+  // after each scan, ask whether this vehicle or driver is on the banned list
+  const [banned, setBanned] = useState<{ name: string; reason: string } | null>(null);
+  useEffect(() => {
+    if (onFoot || step === "disc") return;
+    let live = true;
+    call<{ banned: boolean; name: string; reason: string }>("guard_check_banned", { p_capture: captureArgs(c) })
+      .then((r) => { if (live) { setBanned(r.banned ? r : null); if (r.banned) navigator.vibrate?.([400, 150, 400, 150, 400]); } })
+      .catch(() => {});
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step]);
+
   async function check() {
     setError(null);
     const res = await call<CodeInfo>("guard_lookup_code", { p_code: code });
@@ -238,6 +250,13 @@ function Arrive({ onFoot, units, onClose, onDone }: {
 
   return (
     <Sheet title={onFoot ? "Arriving on foot" : "Vehicle arriving"} onClose={onClose}>
+      {banned && (
+        <div className="sos-banner banned" role="alert">
+          <strong>Banned: do not let in</strong>
+          <span>{banned.name} · {banned.reason}</span>
+          <span className="small">The administrator has barred this vehicle or person. Refuse entry and report it.</span>
+        </div>
+      )}
       {!onFoot && (
         <ol className="wizard-steps" aria-label="Steps">
           {steps.map((s, i) => <li key={s} className={i < at ? "done" : i === at ? "now" : ""}>{s}</li>)}

@@ -28,6 +28,8 @@ New people get an invitation from the administrator (People, Add a person, Send 
 
 The logo is `public/logo.svg` (shown on the sign-in screen and in the header) and the home-screen icons are `public/icon.svg`, `icon-192.png` and `icon-512.png`. Replace those files to rebrand.
 
+The administrator keeps a **banned list** of number plates and ID numbers (More, Banned list). The guard is warned the moment a matching licence disc or driver's licence is scanned, and the database refuses to let them in.
+
 ## Security built in
 
 - Nobody can sign themselves up. Only the administrator creates accounts, each with a one-time temporary password that must be replaced at first sign-in.

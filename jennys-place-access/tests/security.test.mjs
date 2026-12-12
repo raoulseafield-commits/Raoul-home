@@ -306,6 +306,30 @@ await check("messages: the administrator posts, everyone signed in reads, nobody
   assert.equal((await t1.from("notices").select("id")).data.length, 0);
 });
 
+await check("banned list: admin only; a banned plate or ID is stopped at every way in", async () => {
+  assert.ok((await guard.rpc("admin_ban", { p_name: "X", p_plate: "ZZZ999GP", p_id_number: null, p_reason: "theft" })).error);
+  assert.ok((await t1.rpc("admin_ban", { p_name: "X", p_plate: "ZZZ999GP", p_id_number: null, p_reason: "theft" })).error);
+  assert.ok((await admin.rpc("admin_ban", { p_name: "X", p_plate: null, p_id_number: " ", p_reason: "theft" })).error);
+  const a = await admin.rpc("admin_ban", { p_name: "Silver Corolla", p_plate: "zzz 999 gp", p_id_number: null, p_reason: "Break-in at unit 3" });
+  const b = await admin.rpc("admin_ban", { p_name: "J Doe", p_plate: null, p_id_number: "7505055009081", p_reason: "Threatened a resident" });
+  assert.equal(a.error, null); assert.equal(b.error, null);
+  denied(await guard.from("banned").select("*"), "banned list for the guard");
+  denied(await t1.from("banned").select("*"), "banned list for a tenant");
+  assert.ok((await t1.rpc("guard_check_banned", { p_capture: car })).error);
+  assert.equal((await guard.rpc("guard_check_banned", { p_capture: car })).data.banned, false);
+  const hit = await guard.rpc("guard_check_banned", { p_capture: { plate: "ZZZ-999 GP" } });
+  assert.equal(hit.data.banned, true); assert.equal(hit.data.reason, "Break-in at unit 3");
+  const p = (await newPass(t2, { p_visitor_name: "Friend" })).data;
+  assert.match((await admit(guard, p.code, { ...car, plate: "ZZZ999GP" })).error.message, /BANNED/);
+  assert.match((await admit(guard, p.code, { ...car, id_number: "7505055009081" })).error.message, /BANNED/);
+  assert.match((await guard.rpc("guard_request_entry", { p_unit_id: unit("2"), p_visitor_name: "J Doe", p_purpose: "Visit",
+    p_capture: { ...car, licence_number: "7505055009081", id_number: "" } })).error.message, /BANNED/);
+  assert.equal(sql(`select status from passes where id='${p.id}'`), "active");
+  assert.equal((await admin.rpc("admin_unban", { p_id: a.data })).error, null);
+  assert.equal((await guard.rpc("guard_check_banned", { p_capture: { plate: "ZZZ999GP" } })).data.banned, false);
+  assert.ok(Number(sql(`select count(*) from audit_log where action='banned.stopped'`)) >= 1);
+});
+
 console.log("\nWorkers");
 const today = new Date(new Date().toLocaleString("en-US", { timeZone: "Africa/Johannesburg" })).getDay() || 7;
 const otherDay = (today % 7) + 1;

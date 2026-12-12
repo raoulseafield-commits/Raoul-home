@@ -45,6 +45,7 @@ export default function Admin({ profile, onSignOut, reload }: { profile: Profile
         { id: "alerts", label: "Alerts", icon: "alerts", badge: openAlerts.length, alert: true },
         { id: "workers", label: "Workers", icon: "workers", hint: "Domestic, garden and maintenance staff and their codes" },
         { id: "messages", label: "Messages", icon: "messages", hint: "Post a notice to all residents and the gate" },
+        { id: "banned", label: "Banned list", icon: "sos", hint: "Vehicles and people the gate must refuse" },
         { id: "units", label: "Units", icon: "units", hint: "The units in the complex" },
         { id: "audit", label: "Audit log", icon: "audit", hint: "Everything that was done, and by whom" },
         { id: "settings", label: "Settings", icon: "settings", hint: "Complex details, record keeping and your account" },
@@ -62,6 +63,7 @@ export default function Admin({ profile, onSignOut, reload }: { profile: Profile
           {tab === "people" && <People data={data} me={profile} maps={maps} refresh={refresh} />}
           {tab === "workers" && <Workers units={data.units} maps={maps} />}
           {tab === "messages" && <NoticeBoard />}
+          {tab === "banned" && <BannedList />}
           {tab === "units" && <Units data={data} refresh={refresh} />}
           {tab === "alerts" && <Alerts incidents={data.incidents} maps={maps} refresh={refresh} />}
           {tab === "audit" && <Audit maps={maps} />}
@@ -680,6 +682,8 @@ const ACTION_LABEL: Record<string, string> = {
   "pass.lookup_locked": "Code entry locked after wrong codes", "visit.admitted_with_code": "Let someone in with a code",
   "visit.requested": "Logged a visitor without a code", "visit.approved": "Approved a visitor", "visit.denied": "Refused a visitor",
   "visit.entered": "Let an approved visitor in", "visit.exited": "Signed someone out", "visit.cancelled": "Cancelled a gate request",
+  "banned.added": "Added to the banned list", "banned.removed": "Removed from the banned list",
+  "banned.stopped": "Banned vehicle or person stopped at the gate",
   "incident.sos": "Sent an SOS", "notice.posted": "Posted a message", "notice.deleted": "Deleted a message",
   "incident.panic": "Sent a panic alert", "incident.incident": "Reported an incident", "incident.acknowledged": "Marked an alert as seen",
   "identity.viewed": "Opened a visitor's ID details", "user.created": "Created an account", "user.password_reset": "Reset a password",
@@ -728,6 +732,59 @@ function NoticeBoard() {
                   <span className="muted small grow">{fmtDateTime(n.created_at)}</span>
                   <Btn kind="quiet" onClick={async () => { await call("admin_delete_notice", { p_id: n.id }); toast("Message deleted."); refresh(); }}>Delete</Btn>
                 </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- banned list
+
+type Banned = { id: string; name: string; plate: string | null; id_number: string | null; reason: string; created_at: string };
+
+function BannedList() {
+  const toast = useToast();
+  const [name, setName] = useState("");
+  const [plate, setPlate] = useState("");
+  const [idNumber, setIdNumber] = useState("");
+  const [reason, setReason] = useState("");
+  const { data, refresh } = useLive<Banned[]>(async () => {
+    const { data, error } = await supabase.from("banned").select("*").order("created_at", { ascending: false });
+    if (error) throw new Error(error.message);
+    return data as Banned[];
+  }, []);
+  return (
+    <>
+      <section className="card">
+        <h2>Ban a vehicle or person</h2>
+        <p className="muted">The guard is warned the moment a matching licence disc or driver's licence is scanned, and the app refuses to let them in.</p>
+        <Field label="Name or description"><input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="e.g. Silver Corolla, or J Doe" /></Field>
+        <Field label="Number plate" hint="plate, ID number, or both">
+          <input value={plate} onChange={(e) => setPlate(e.target.value.toUpperCase())} maxLength={14} className="plate" autoCapitalize="characters" />
+        </Field>
+        <Field label="ID or driver's licence number"><input value={idNumber} onChange={(e) => setIdNumber(e.target.value)} maxLength={20} autoComplete="off" /></Field>
+        <Field label="Reason"><input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} /></Field>
+        <Btn kind="stop" onClick={async () => {
+          await call("admin_ban", { p_name: name, p_plate: plate, p_id_number: idNumber, p_reason: reason });
+          setName(""); setPlate(""); setIdNumber(""); setReason("");
+          toast("Added to the banned list.");
+          refresh();
+        }}>Add to banned list</Btn>
+      </section>
+      <section>
+        <h2>Banned <span className="count">{data?.length ?? 0}</span></h2>
+        {!data || data.length === 0 ? <Empty>Nobody is banned.</Empty> : (
+          <ul className="list">
+            {data.map((b) => (
+              <li key={b.id} className="card row">
+                <div className="grow">
+                  <strong>{b.name}</strong>
+                  <span className="muted">{[b.plate, b.id_number && `ID ${b.id_number}`, b.reason, fmtDateTime(b.created_at)].filter(Boolean).join(" · ")}</span>
+                </div>
+                <Btn kind="quiet" onClick={async () => { await call("admin_unban", { p_id: b.id }); toast("Removed from the banned list."); refresh(); }}>Remove</Btn>
               </li>
             ))}
           </ul>
