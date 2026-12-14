@@ -546,8 +546,13 @@ function Leave({ onClose, onDone }: { onClose: () => void; onDone: (message: str
 }
 
 function PhotoInput({ label, file, onChange }: { label: string; file: File | null; onChange: (f: File | null) => void }) {
-  const preview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
-  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
+  const [preview, setPreview] = useState<string | null>(null);
+  useEffect(() => {
+    if (!file) return setPreview(null);
+    const url = URL.createObjectURL(file);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
   return (
     <label className={"photo" + (file ? " has" : "")}>
       <input type="file" accept="image/*" capture="environment" aria-label={`Photo: ${label}`}

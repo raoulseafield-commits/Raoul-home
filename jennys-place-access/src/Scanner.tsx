@@ -127,10 +127,12 @@ export default function Scanner(props: Props) {
     } catch { setTorch(null); }
   }
 
-  async function fromPhoto(file: File | undefined) {
-    if (!file) return;
+  async function fromPhoto(picked: File | undefined) {
+    if (!picked) return;
     setHint("Reading the photo…");
     try {
+      // keep our own copy: the picker is cleared straight after, and the photo is saved with the visit later
+      const file = new File([await picked.arrayBuffer()], picked.name, { type: picked.type || "image/jpeg" });
       const read = await loadReader();
       const got = match(await read(file)) ?? match(await read(file, 1));
       if (got) deliver(got, file);
