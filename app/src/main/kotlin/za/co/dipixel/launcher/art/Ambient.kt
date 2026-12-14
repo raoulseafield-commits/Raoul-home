@@ -193,7 +193,10 @@ class Ambient(private val context: Context, private val withRadio: Boolean) {
             val family = when (mood) { "halloween" -> setOf("halloween", "night", "storm"); "christmas" -> setOf("snow"); "storm" -> setOf("storm", "rain"); else -> setOf(mood) }
             val matching = all.filter { it.mood in family }
             // mostly pictures that match the weather/season, sprinkled with the rest
-            queue = (matching.shuffled() + all.filter { it.mood !in family }.shuffled().take(maxOf(3, matching.size / 2))).toMutableList()
+            // start on a picture that fits the weather, then alternate with everything else so the whole
+            // collection (classics, modern, Mi TV originals) comes round
+            val m = matching.shuffled(); val rest = all.filter { it.mood !in family }.shuffled()
+            queue = buildList { for (i in 0 until maxOf(m.size, rest.size)) { m.getOrNull(i)?.let { add(it) }; rest.getOrNull(i)?.let { add(it) } } }.toMutableList()
             if (queue.isEmpty()) return null
         }
         return queue.removeAt(0)
