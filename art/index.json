@@ -1,0 +1,282 @@
+[
+ {
+  "id": "kandinsky_composition_viii_1923",
+  "title": "Kandinsky Composition VIII 1923",
+  "artist": "Wassily Kandinsky",
+  "mood": "sunny",
+  "file": "art/kandinsky_composition_viii_1923.jpg",
+  "source": "File:Kandinsky - Composition 8, July 1923.jpg",
+  "w": 3911,
+  "h": 2849
+ },
+ {
+  "id": "kandinsky_composition_vii_1913",
+  "title": "Kandinsky Composition VII 1913",
+  "artist": "Wassily Kandinsky",
+  "mood": "storm",
+  "file": "art/kandinsky_composition_vii_1913.jpg",
+  "source": "File:Composition VII - Wassily Kandinsky, GAC.jpg",
+  "w": 7015,
+  "h": 4661
+ },
+ {
+  "id": "kandinsky_yellow_red_blue_1925",
+  "title": "Kandinsky Yellow-Red-Blue 1925",
+  "artist": "Wassily Kandinsky",
+  "mood": "sunny",
+  "file": "art/kandinsky_yellow_red_blue_1925.jpg",
+  "source": "File:Kandinsky - Jaune Rouge Bleu.jpg",
+  "w": 4780,
+  "h": 3074
+ },
+ {
+  "id": "kandinsky_composition_x_1939",
+  "title": "Kandinsky Composition X 1939",
+  "artist": "Wassily Kandinsky",
+  "mood": "night",
+  "file": "art/kandinsky_composition_x_1939.jpg",
+  "source": "File:Composition X.jpg",
+  "w": 2000,
+  "h": 1303
+ },
+ {
+  "id": "kandinsky_several_circles_1926",
+  "title": "Kandinsky Several Circles 1926",
+  "artist": "Wassily Kandinsky",
+  "mood": "night",
+  "file": "art/kandinsky_several_circles_1926.jpg",
+  "source": "File:Vassily Kandinsky, 1926 - Several Circles, Gugg 0910 25.jpg",
+  "w": 1800,
+  "h": 1833
+ },
+ {
+  "id": "franz_marc_the_large_blue_horses",
+  "title": "Franz Marc The Large Blue Horses",
+  "artist": "Franz Marc",
+  "mood": "cloudy",
+  "file": "art/franz_marc_the_large_blue_horses.jpg",
+  "source": "File:Franz Marc 005.jpg",
+  "w": 2048,
+  "h": 1171
+ },
+ {
+  "id": "franz_marc_fighting_forms_1914",
+  "title": "Franz Marc Fighting Forms 1914",
+  "artist": "Franz Marc",
+  "mood": "storm",
+  "file": "art/franz_marc_fighting_forms_1914.jpg",
+  "source": "File:Marc - K\u00e4mpfende Formen PA291382.jpg",
+  "w": 4406,
+  "h": 3043
+ },
+ {
+  "id": "franz_marc_the_fox_1913",
+  "title": "Franz Marc The Fox 1913",
+  "artist": "Franz Marc",
+  "mood": "sunny",
+  "file": "art/franz_marc_the_fox_1913.jpg",
+  "source": "File:Common foxes in the snow.jpg",
+  "w": 2000,
+  "h": 1316
+ },
+ {
+  "id": "paul_klee_ad_parnassum",
+  "title": "Paul Klee Ad Parnassum",
+  "artist": "Paul Klee",
+  "mood": "sunny",
+  "file": "art/paul_klee_ad_parnassum.jpg",
+  "source": "File:Ad Parnassum, Paul Klee (1932, 274).jpg",
+  "w": 1650,
+  "h": 1339
+ },
+ {
+  "id": "paul_klee_castle_and_sun",
+  "title": "Paul Klee Castle and Sun",
+  "artist": "Paul Klee",
+  "mood": "sunny",
+  "file": "art/paul_klee_castle_and_sun.jpg",
+  "source": "File:Burg und Sonne - Klee.jpg",
+  "w": 8070,
+  "h": 6621
+ },
+ {
+  "id": "paul_klee_red_balloon_1922",
+  "title": "Paul Klee Red Balloon 1922",
+  "artist": "Paul Klee",
+  "mood": "cloudy",
+  "file": "art/paul_klee_red_balloon_1922.jpg",
+  "source": "File:Red Balloon.JPG",
+  "w": 2564,
+  "h": 2600
+ },
+ {
+  "id": "paul_klee_fish_magic",
+  "title": "Paul Klee Fish Magic",
+  "artist": "Paul Klee",
+  "mood": "night",
+  "file": "art/paul_klee_fish_magic.jpg",
+  "source": "File:Paul Klee, Swiss - Fish Magic - Google Art Project.jpg",
+  "w": 5288,
+  "h": 4150
+ },
+ {
+  "id": "edvard_munch_the_sun_1911",
+  "title": "Edvard Munch The Sun 1911",
+  "artist": "Edvard Munch",
+  "mood": "sunny",
+  "file": "art/edvard_munch_the_sun_1911.jpg",
+  "source": "File:Solen av Edvard Munch.jpg",
+  "w": 4890,
+  "h": 2835
+ },
+ {
+  "id": "boccioni_the_city_rises",
+  "title": "Boccioni The City Rises",
+  "artist": "Umberto Boccioni",
+  "mood": "storm",
+  "file": "art/boccioni_the_city_rises.jpg",
+  "source": "File:The City Rises by Umberto Boccioni 1910.jpg",
+  "w": 2583,
+  "h": 1715
+ },
+ {
+  "id": "robert_delaunay_rythme_joie_de_vivre",
+  "title": "Robert Delaunay Rythme Joie de vivre",
+  "artist": "Robert Delaunay",
+  "mood": "sunny",
+  "file": "art/robert_delaunay_rythme_joie_de_vivre.jpg",
+  "source": "File:Robert Delaunay - Rythme, Joie de vivre.jpg",
+  "w": 3277,
+  "h": 2857
+ },
+ {
+  "id": "mondrian_broadway_boogie_woogie",
+  "title": "Mondrian Broadway Boogie Woogie",
+  "artist": "Piet Mondrian",
+  "mood": "sunny",
+  "file": "art/mondrian_broadway_boogie_woogie.jpg",
+  "source": "File:Piet Mondrian, 1942 - Broadway Boogie Woogie.jpg",
+  "w": 4104,
+  "h": 4111
+ },
+ {
+  "id": "mondrian_composition_with_red_blue_and_y",
+  "title": "Mondrian Composition with Red Blue and Yellow 1930",
+  "artist": "Piet Mondrian",
+  "mood": "cloudy",
+  "file": "art/mondrian_composition_with_red_blue_and_y.jpg",
+  "source": "File:Piet Mondriaan, 1930 - Mondrian Composition II in Red, Blue, and Yellow.jpg",
+  "w": 5918,
+  "h": 6000
+ },
+ {
+  "id": "malevich_suprematism_1915",
+  "title": "Malevich Suprematism 1915",
+  "artist": "Kazimir Malevich",
+  "mood": "snow",
+  "file": "art/malevich_suprematism_1915.jpg",
+  "source": "File:Suprematism - Abstract Composition (Malevich, 1915).jpg",
+  "w": 2000,
+  "h": 1987
+ },
+ {
+  "id": "august_macke_lady_in_a_green_jacket",
+  "title": "August Macke Lady in a Green Jacket",
+  "artist": "August Macke",
+  "mood": "sunny",
+  "file": "art/august_macke_lady_in_a_green_jacket.jpg",
+  "source": "File:August Macke 005.jpg",
+  "w": 2024,
+  "h": 2056
+ },
+ {
+  "id": "august_macke_promenade_1913",
+  "title": "August Macke Promenade 1913",
+  "artist": "August Macke",
+  "mood": "sunny",
+  "file": "art/august_macke_promenade_1913.jpg",
+  "source": "File:August Macke - Promenade - G 13328 - Lenbachhaus.jpg",
+  "w": 2000,
+  "h": 1789
+ },
+ {
+  "id": "signac_the_port_of_saint_tropez",
+  "title": "Signac The Port of Saint-Tropez",
+  "artist": "Paul Signac",
+  "mood": "sunny",
+  "file": "art/signac_the_port_of_saint_tropez.jpg",
+  "source": "File:Paul Signac - The Port of Saint-Tropez - Google Art Project.jpg",
+  "w": 3953,
+  "h": 3144
+ },
+ {
+  "id": "signac_grand_canal_venice",
+  "title": "Signac Grand Canal Venice",
+  "artist": "Paul Signac",
+  "mood": "fog",
+  "file": "art/signac_grand_canal_venice.jpg",
+  "source": "File:Paul Signac, Grand Canal (Venise).jpg",
+  "w": 2201,
+  "h": 1748
+ },
+ {
+  "id": "egon_schiele_four_trees_1917",
+  "title": "Egon Schiele Four Trees 1917",
+  "artist": "Egon Schiele",
+  "mood": "halloween",
+  "file": "art/egon_schiele_four_trees_1917.jpg",
+  "source": "File:Egon Schiele 094.jpg",
+  "w": 2100,
+  "h": 1680
+ },
+ {
+  "id": "hilma_af_klint_the_swan_no_17",
+  "title": "Hilma af Klint The Swan No. 17",
+  "artist": "Hilma af Klint",
+  "mood": "night",
+  "file": "art/hilma_af_klint_the_swan_no_17.jpg",
+  "source": "File:Hilma Af Klint - The Swan, No. 12, Group IX SUW, 1915 (13926).jpg",
+  "w": 2937,
+  "h": 2956
+ },
+ {
+  "id": "theo_van_doesburg_counter_composition",
+  "title": "Theo van Doesburg Counter-Composition",
+  "artist": "Theo van Doesburg",
+  "mood": "cloudy",
+  "file": "art/theo_van_doesburg_counter_composition.jpg",
+  "source": "File:Theo van Doesburg 022.jpg",
+  "w": 3328,
+  "h": 3320
+ },
+ {
+  "id": "el_lissitzky_proun",
+  "title": "El Lissitzky Proun",
+  "artist": "El Lissitzky",
+  "mood": "rain",
+  "file": "art/el_lissitzky_proun.jpg",
+  "source": "File:El Lissitzky - Proposal for a PROUN street celebration - Google Art Project.jpg",
+  "w": 4807,
+  "h": 3879
+ },
+ {
+  "id": "juan_gris_still_life_with_checked_tablec",
+  "title": "Juan Gris Still Life with Checked Tablecloth",
+  "artist": "Juan Gris",
+  "mood": "cloudy",
+  "file": "art/juan_gris_still_life_with_checked_tablec.jpg",
+  "source": "File:Jean Metzinger, 1912-13, L'Oiseau Bleu vs Juan Gris, 1915, Still Life with Checked Tablecloth (black and white).jpg",
+  "w": 2047,
+  "h": 1283
+ },
+ {
+  "id": "hokusai_kajikazawa_in_kai_province",
+  "title": "Hokusai Kajikazawa in Kai Province",
+  "artist": "Katsushika Hokusai",
+  "mood": "rain",
+  "file": "art/hokusai_kajikazawa_in_kai_province.jpg",
+  "source": "File:Kajikazawa in Kai province.jpg",
+  "w": 4486,
+  "h": 2948
+ }
+]
