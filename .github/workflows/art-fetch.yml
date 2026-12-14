@@ -1,0 +1,24 @@
+name: Fetch modern art
+
+on:
+  push:
+    paths: [tools/fetch_modern.py]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch
+        run: python3 tools/fetch_modern.py
+      - name: Publish to ci-art branch
+        run: |
+          cd ci-out
+          git init -q -b ci-art
+          git config user.name "ci"; git config user.email "ci@users.noreply.github.com"
+          git add -A && git commit -qm "modern art ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-art
