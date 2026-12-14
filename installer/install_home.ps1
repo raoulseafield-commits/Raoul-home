@@ -94,9 +94,19 @@ $appsFile = Join-Path $dir "box_apps.txt"
 Log "Saved the box's app list to box_apps.txt"
 
 # 5. Install
+# Make room first: clear app caches and old leftovers (no apps, logins or settings are removed)
+& $adb shell "pm trim-caches 999G; rm -f /data/local/tmp/*.apk" 2>&1 | Out-Null
+$free = (& $adb shell "df -h /data | tail -1" 2>&1 | Out-String).Trim()
+Log "Box storage (size, used, free): $free"
 Log "Installing home.apk..."
 $res = & $adb install -r -g $apk 2>&1
+if ("$res" -match "not enough space") {
+    Log "Not enough space on the first try. Trying the slower way that needs less room..."
+    & $adb push $apk /data/local/tmp/home.apk 2>&1 | Out-Null
+    $res = & $adb shell "pm install -r -g /data/local/tmp/home.apk; rm -f /data/local/tmp/home.apk" 2>&1
+}
 Log "$res"
+if ("$res" -match "not enough space|INSUFFICIENT_STORAGE") { Log "The box is full. Uninstall an app or two you don't use (All apps, hold OK, Uninstall), then run this again."; exit 1 }
 if ("$res" -notmatch "Success") { Log "Install failed. Stopping."; exit 1 }
 
 # Overlay (sleep timer), app usage (what's on screen), now playing (Continue watching fills itself)
