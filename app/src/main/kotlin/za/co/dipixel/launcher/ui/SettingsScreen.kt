@@ -49,7 +49,7 @@ import za.co.dipixel.launcher.data.Show
 import za.co.dipixel.launcher.data.TvApp
 import za.co.dipixel.launcher.data.Wallpapers
 
-private val sections = listOf("Wi-Fi", "Continue watching", "Apps", "AI agent", "Wallpaper", "Clock & weather", "Mi Remote", "System")
+private val sections = listOf("Wi-Fi", "Continue watching", "Apps", "AI agent", "Wallpaper", "Clock & weather", "Mi Remote", "System & update")
 
 @Composable
 fun SettingsScreen(config: Config, apps: List<TvApp>, onConfig: (Config) -> Unit) {
@@ -335,7 +335,16 @@ private fun PhoneRemoteSection() {
 private fun SystemSection() {
     val context = LocalContext.current
     LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 40.dp)) {
-        item { SectionTitle("SCREENSAVER") }
+        item { SectionTitle("UPDATE") }
+        item {
+            var st by remember { mutableStateOf(za.co.dipixel.launcher.hub.Updater.status) }
+            androidx.compose.runtime.LaunchedEffect(Unit) { while (true) { st = za.co.dipixel.launcher.hub.Updater.status; kotlinx.coroutines.delay(700) } }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ActionButton("Update Mi TV", { za.co.dipixel.launcher.hub.Updater.run(context.applicationContext) }, Modifier.width(360.dp), primary = true)
+                Text(st, color = Palette.textDim, fontSize = 13.sp)
+            }
+        }
+        item { Spacer(Modifier.height(12.dp)); SectionTitle("SCREENSAVER") }
         item {
             val cfg = za.co.dipixel.launcher.data.ConfigStore.load(context)
             var on by remember { mutableStateOf(cfg.lofiRadio) }
@@ -344,7 +353,7 @@ private fun SystemSection() {
             }, sub = "OK skips to a new song and picture")
         }
         item {
-            val status = "${za.co.dipixel.launcher.art.ArtRepo.all(context).size} hand-picked masterpieces, matched to the weather and season"
+            val status = "${za.co.dipixel.launcher.art.ArtRepo.all(context).size} pictures: classics, modern art and Mi TV originals"
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(status, color = Palette.textFaint, fontSize = 13.sp)
                 ActionButton("Start the art screensaver now", {

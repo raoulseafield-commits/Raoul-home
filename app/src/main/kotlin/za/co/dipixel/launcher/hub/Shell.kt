@@ -58,6 +58,12 @@ object Shell {
         return ok || t.isAlive      // still running = command started and is being held open: fine
     }
 
+    /** Copy a file onto the box (its own connection, so key presses keep working meanwhile). */
+    fun push(context: Context, file: File, remotePath: String): Boolean = try {
+        val d = connect(context)
+        try { d.push(file, remotePath); true } finally { try { d.close() } catch (_: Throwable) {} }
+    } catch (e: Throwable) { false }
+
     /** Wrap a value for the device shell. */
     fun quote(s: String): String = "'" + s.replace("'", "'\\''") + "'"
 

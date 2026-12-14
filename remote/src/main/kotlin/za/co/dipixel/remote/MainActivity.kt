@@ -866,6 +866,15 @@ class MainActivity : ComponentActivity() {
             SectionLabel("AI AGENT")
             AgentSettings()
 
+            SectionLabel("UPDATE")
+            var upd by remember { mutableStateOf("") }
+            var polling by remember { mutableStateOf(false) }
+            LaunchedEffect(polling) { while (polling) { hub.updateStatus()?.let { upd = it.optString("status") }; delay(1500) } }
+            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Accent).clickable { polling = true; scope.launch { hub.update()?.let { upd = it.optString("status") } } }.padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
+                Text("Update Mi TV", color = Color(0xFF1A1020), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            }
+            if (upd.isNotBlank()) Text(upd, color = Dim, fontSize = 13.sp)
+
             SectionLabel("CONNECTION")
             var diag by remember { mutableStateOf("Checking the TV...") }
             LaunchedEffect(Unit) {

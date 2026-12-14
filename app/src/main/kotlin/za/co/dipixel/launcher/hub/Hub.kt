@@ -253,6 +253,8 @@ class HubServer(private val context: Context) : NanoHTTPD(Hub.PORT) {
             }
             "/agent/voice" -> { Agent.setVoice(context, body.optBoolean("on", true)); json(Agent.status(context)) }
             "/agent/reset" -> { Agent.reset(body.optString("session", "default")); json(ok) }
+            "/update" -> { Updater.run(context, body.optBoolean("force", false)); json(Updater.state()) }
+            "/update/status" -> json(Updater.state())
             "/diag" -> json(JSONObject().put("ok", true)
                 .put("adb", Shell.run(context, "echo ok")?.trim() == "ok")
                 .put("injector", Injector.running)
