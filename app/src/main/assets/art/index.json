@@ -6,7 +6,7 @@
   "file": "art/van_gogh_the_starry_night_moma.jpg"
  },
  {
-  "title": "Starry Night Over the Rh\u00f4ne",
+  "title": "Starry Night Over the Rhône",
   "artist": "Vincent van Gogh",
   "mood": "night",
   "file": "art/starry_night_over_the_rhone_van_gogh_188.jpg"
@@ -208,5 +208,197 @@
   "artist": "Albert Bierstadt",
   "mood": "sunny",
   "file": "art/bierstadt_rocky_mountains_lander_s_peak.jpg"
+ },
+ {
+  "title": "Composition VIII",
+  "artist": "Wassily Kandinsky",
+  "mood": "sunny",
+  "file": "art/modern_kandinsky_composition_viii_1923.jpg"
+ },
+ {
+  "title": "Composition VII",
+  "artist": "Wassily Kandinsky",
+  "mood": "storm",
+  "file": "art/modern_kandinsky_composition_vii_1913.jpg"
+ },
+ {
+  "title": "Yellow-Red-Blue",
+  "artist": "Wassily Kandinsky",
+  "mood": "sunny",
+  "file": "art/modern_kandinsky_yellow_red_blue_1925.jpg"
+ },
+ {
+  "title": "Composition X",
+  "artist": "Wassily Kandinsky",
+  "mood": "night",
+  "file": "art/modern_kandinsky_composition_x_1939.jpg"
+ },
+ {
+  "title": "The Large Blue Horses",
+  "artist": "Franz Marc",
+  "mood": "cloudy",
+  "file": "art/modern_franz_marc_the_large_blue_horses.jpg"
+ },
+ {
+  "title": "Fighting Forms",
+  "artist": "Franz Marc",
+  "mood": "storm",
+  "file": "art/modern_franz_marc_fighting_forms_1914.jpg"
+ },
+ {
+  "title": "Castle and Sun",
+  "artist": "Paul Klee",
+  "mood": "sunny",
+  "file": "art/modern_paul_klee_castle_and_sun.jpg"
+ },
+ {
+  "title": "Fish Magic",
+  "artist": "Paul Klee",
+  "mood": "night",
+  "file": "art/modern_paul_klee_fish_magic.jpg"
+ },
+ {
+  "title": "The Sun",
+  "artist": "Edvard Munch",
+  "mood": "sunny",
+  "file": "art/modern_edvard_munch_the_sun_1911.jpg"
+ },
+ {
+  "title": "The City Rises",
+  "artist": "Umberto Boccioni",
+  "mood": "storm",
+  "file": "art/modern_boccioni_the_city_rises.jpg"
+ },
+ {
+  "title": "Rhythm, Joy of Life",
+  "artist": "Robert Delaunay",
+  "mood": "sunny",
+  "file": "art/modern_robert_delaunay_rythme_joie_de_viv.jpg"
+ },
+ {
+  "title": "The Port of Saint-Tropez",
+  "artist": "Paul Signac",
+  "mood": "sunny",
+  "file": "art/modern_signac_the_port_of_saint_tropez.jpg"
+ },
+ {
+  "title": "Grand Canal, Venice",
+  "artist": "Paul Signac",
+  "mood": "fog",
+  "file": "art/modern_signac_grand_canal_venice.jpg"
+ },
+ {
+  "title": "Four Trees",
+  "artist": "Egon Schiele",
+  "mood": "halloween",
+  "file": "art/modern_egon_schiele_four_trees_1917.jpg"
+ },
+ {
+  "title": "Kajikazawa in Kai Province",
+  "artist": "Katsushika Hokusai",
+  "mood": "rain",
+  "file": "art/modern_hokusai_kajikazawa_in_kai_province.jpg"
+ },
+ {
+  "title": "Aura Dawn",
+  "artist": "Mi TV original",
+  "mood": "sunny",
+  "file": "art/mitv_aura_dawn.jpg"
+ },
+ {
+  "title": "Aura Midnight",
+  "artist": "Mi TV original",
+  "mood": "night",
+  "file": "art/mitv_aura_midnight.jpg"
+ },
+ {
+  "title": "Paper Sunset",
+  "artist": "Mi TV original",
+  "mood": "sunny",
+  "file": "art/mitv_paper_sunset.jpg"
+ },
+ {
+  "title": "Paper Moon",
+  "artist": "Mi TV original",
+  "mood": "night",
+  "file": "art/mitv_paper_moon.jpg"
+ },
+ {
+  "title": "Paper Snow",
+  "artist": "Mi TV original",
+  "mood": "snow",
+  "file": "art/mitv_paper_snow.jpg"
+ },
+ {
+  "title": "Pumpkin Moon",
+  "artist": "Mi TV original",
+  "mood": "halloween",
+  "file": "art/mitv_pumpkin_moon.jpg"
+ },
+ {
+  "title": "Paper Meadow",
+  "artist": "Mi TV original",
+  "mood": "sunny",
+  "file": "art/mitv_paper_meadow.jpg"
+ },
+ {
+  "title": "Bauhaus Day",
+  "artist": "Mi TV original",
+  "mood": "sunny",
+  "file": "art/mitv_bauhaus_day.jpg"
+ },
+ {
+  "title": "Bauhaus Dusk",
+  "artist": "Mi TV original",
+  "mood": "night",
+  "file": "art/mitv_bauhaus_dusk.jpg"
+ },
+ {
+  "title": "Current Storm",
+  "artist": "Mi TV original",
+  "mood": "storm",
+  "file": "art/mitv_current_storm.jpg"
+ },
+ {
+  "title": "Current Rain",
+  "artist": "Mi TV original",
+  "mood": "rain",
+  "file": "art/mitv_current_rain.jpg"
+ },
+ {
+  "title": "Current Gold",
+  "artist": "Mi TV original",
+  "mood": "cloudy",
+  "file": "art/mitv_current_gold.jpg"
+ },
+ {
+  "title": "Contours Fog",
+  "artist": "Mi TV original",
+  "mood": "fog",
+  "file": "art/mitv_contours_fog.jpg"
+ },
+ {
+  "title": "Contours Night",
+  "artist": "Mi TV original",
+  "mood": "night",
+  "file": "art/mitv_contours_night.jpg"
+ },
+ {
+  "title": "Neon Rain",
+  "artist": "Mi TV original",
+  "mood": "rain",
+  "file": "art/mitv_neon_rain.jpg"
+ },
+ {
+  "title": "Colour Wheels",
+  "artist": "Mi TV original",
+  "mood": "cloudy",
+  "file": "art/mitv_colour_wheels.jpg"
+ },
+ {
+  "title": "Colour Wheels Night",
+  "artist": "Mi TV original",
+  "mood": "night",
+  "file": "art/mitv_colour_wheels_night.jpg"
  }
 ]
