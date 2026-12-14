@@ -225,7 +225,7 @@ function scanWord(v: Visit, what: "disc" | "licence"): string {
   return v.licence_scanned ? "Scanned" : v.on_foot ? "" : "Typed in";
 }
 
-type Identity = { scanned_name: string | null; id_number: string | null; licence_number: string | null; licence_photo_path: string | null; visitor_photo_path: string | null };
+type Identity = { scanned_name: string | null; id_number: string | null; licence_number: string | null; licence_photo_path: string | null; visitor_photo_path: string | null; disc_photo_path: string | null };
 
 function VisitDetail({ visit: v, maps, onClose }: { visit: Visit; maps: Maps; onClose: () => void }) {
   const [identity, setIdentity] = useState<Identity | null | "none">(null);
@@ -239,7 +239,7 @@ function VisitDetail({ visit: v, maps, onClose }: { visit: Visit; maps: Maps; on
     const found = await call<Identity | null>("admin_get_identity", { p_visit_id: v.id });
     if (!found) return setIdentity("none");
     setIdentity(found);
-    const wanted = [["Licence card", found.licence_photo_path], ["Visitor or vehicle", found.visitor_photo_path]] as const;
+    const wanted = [["Licence disc", found.disc_photo_path], ["Licence card", found.licence_photo_path], ["Front of the car", found.visitor_photo_path]] as const;
     const urls: { label: string; url: string }[] = [];
     for (const [label, path] of wanted) {
       if (!path) continue;

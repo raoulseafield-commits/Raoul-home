@@ -58,7 +58,7 @@ No extra hardware is needed: the guard's phone camera does the checking.
 - Notifications are encrypted for each phone (Web Push). The signing key is made by the server on first use and kept in a table nothing but the server can read. Voice calls go phone to phone (WebRTC) with no relay server, so on some mobile networks the voice may not connect; Grant access and Deny still work.
 - Append-only audit log of every gate action and account change. It cannot be edited or deleted, even with the service key.
 - Deactivating an account cuts its access immediately.
-- POPIA: ID details and photos are deleted after 30 days and the visitor log after 365 days by default (the admin can change both).
+- POPIA: ID details and photos (licence disc, licence card and the front of the car, taken for vehicle arrivals only) are deleted after 30 days and the visitor log after 365 days by default (the admin can change both).
 - Strict browser security headers (CSP, HSTS, no framing) in `vercel.json`. Admin sessions sign out after 15 idle minutes, guard after 12 hours.
 
 ## Layout

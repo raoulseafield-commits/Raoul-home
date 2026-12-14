@@ -480,3 +480,6 @@ figcaption { font-size: 0.84rem; color: var(--muted); margin-top: 4px; }
 .card.warn { background: var(--wait-soft); border-color: var(--wait); }
 .recovery-codes { list-style: none; margin: 4px 0 12px; padding: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px;
   background: var(--surface-2, #f3f5f9); border-radius: 12px; font: 600 1.05rem/1.2 ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: 0.04em; }
+
+.photo-row.three { grid-template-columns: repeat(3, 1fr); }
+.photo-row.three .photo span:last-child { font-size: 0.82rem; text-align: center; }

@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { loadReader, parseDisc, parseLicence, parsePass, type Barcode, type Disc, type Licence } from "./scan";
 
 type Props =
-  | { kind: "disc"; onResult: (d: Disc) => void }
-  | { kind: "licence"; onResult: (l: Licence) => void }
+  | { kind: "disc"; onResult: (d: Disc, photo: File | null) => void }
+  | { kind: "licence"; onResult: (l: Licence, photo: File | null) => void }
   | { kind: "pass"; onResult: (text: string) => void };
 
 const AIM = {
@@ -33,18 +33,20 @@ export default function Scanner(props: Props) {
   const onResult = useRef(props.onResult);
   onResult.current = props.onResult;
 
-  function accept(codes: Barcode[]): boolean {
+  /** The first barcode of the right kind, or null (with a hint about what was seen instead). */
+  function match(codes: Barcode[]): Disc | Licence | string | null {
     for (const code of codes) {
       const parsed = kind === "disc" ? parseDisc(code.text) : kind === "pass" ? parsePass(code.text) : parseLicence(code.bytes);
-      if (parsed) {
-        navigator.vibrate?.(120);
-        (onResult.current as (r: Disc | Licence | string) => void)(parsed);
-        return true;
-      }
+      if (parsed) return parsed;
     }
     // The size helps tell a different barcode from a card the reader could not unwrap.
     if (codes.length) setHint(kind === "licence" ? `${WRONG.licence} (Read ${codes[0].bytes.length} characters.)` : WRONG[kind]);
-    return false;
+    return null;
+  }
+  /** Hands back what was read, with the picture it was read from. */
+  function deliver(parsed: Disc | Licence | string, photo: File | null) {
+    navigator.vibrate?.(120);
+    (onResult.current as (r: Disc | Licence | string, photo: File | null) => void)(parsed, photo);
   }
 
   useEffect(() => {
@@ -94,7 +96,11 @@ export default function Scanner(props: Props) {
             canvas.height = h;
             ctx.drawImage(v, (v.videoWidth - w) / 2, (v.videoHeight - h) / 2, w, h, 0, 0, w, h);
             try {
-              if (accept(await read(ctx.getImageData(0, 0, w, h), attempt++))) return;
+              const got = match(await read(ctx.getImageData(0, 0, w, h), attempt++));
+              if (got) {
+                const blob = kind === "pass" ? null : await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/jpeg", 0.85));
+                return deliver(got, blob && new File([blob], `${kind}.jpg`, { type: "image/jpeg" }));
+              }
             } catch { /* unreadable frame, try the next one */ }
             if (Date.now() - started > 12000) setHint((now) => now ?? SLOW[kind]);
           }
@@ -126,7 +132,9 @@ export default function Scanner(props: Props) {
     setHint("Reading the photo…");
     try {
       const read = await loadReader();
-      if (!accept(await read(file)) && !accept(await read(file, 1))) setHint((h) => (h === "Reading the photo…" ? "No barcode found in that photo. Get closer and keep it sharp." : h));
+      const got = match(await read(file)) ?? match(await read(file, 1));
+      if (got) deliver(got, file);
+      else setHint((h) => (h === "Reading the photo…" ? "No barcode found in that photo. Get closer and keep it sharp." : h));
     } catch {
       setHint("The photo could not be read.");
     }

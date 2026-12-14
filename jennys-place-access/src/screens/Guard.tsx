@@ -17,12 +17,13 @@ type CodeInfo = {
 type Capture = {
   onFoot: boolean; plate: string; vehicleDesc: string; discScanned: boolean; discExpiry: string | null;
   idNumber: string; licenceNumber: string; scannedName: string; licenceScanned: boolean;
-  phone: string; licencePhoto: File | null;
+  phone: string; discPhoto: File | null; licencePhoto: File | null; carPhoto: File | null;
 };
 const emptyCapture = (onFoot: boolean): Capture => ({
   onFoot, plate: "", vehicleDesc: "", discScanned: false, discExpiry: null, idNumber: "", licenceNumber: "",
-  scannedName: "", licenceScanned: false, phone: "", licencePhoto: null,
+  scannedName: "", licenceScanned: false, phone: "", discPhoto: null, licencePhoto: null, carPhoto: null,
 });
+const photosOf = (c: Capture) => ({ disc: c.discPhoto, licence: c.licencePhoto, car: c.carPhoto });
 const captureArgs = (c: Capture) => ({
   on_foot: c.onFoot, plate: c.plate, vehicle_desc: c.vehicleDesc, disc_scanned: c.discScanned,
   id_number: c.idNumber, licence_number: c.licenceNumber, scanned_name: c.scannedName,
@@ -216,7 +217,7 @@ function Arrive({ onFoot, units, presetCode = "", onClose, onDone }: {
   onFoot: boolean; units: Unit[]; presetCode?: string; onClose: () => void; onDone: (message: string) => void;
 }) {
   const toast = useToast();
-  const [step, setStep] = useState<"disc" | "licence" | "code" | "nocode">(onFoot ? "code" : "disc");
+  const [step, setStep] = useState<"disc" | "licence" | "photos" | "code" | "nocode">(onFoot ? "code" : "disc");
   const [c, setC] = useState<Capture>(emptyCapture(onFoot));
   const [typing, setTyping] = useState(false);
   const [code, setCode] = useState(presetCode); // filled in when a worker's card was scanned
@@ -249,12 +250,12 @@ function Arrive({ onFoot, units, presetCode = "", onClose, onDone }: {
   async function admit() {
     const res = await call<CodeInfo & { visit_id?: string }>("guard_admit_with_code", { p_code: code, p_capture: captureArgs(c) });
     if (!res.ok) throw new Error(codeError(res));
-    try { await uploadVisitPhotos(res.visit_id!, c.licencePhoto, null); } catch (e) { toast((e as Error).message, "error"); }
+    try { await uploadVisitPhotos(res.visit_id!, photosOf(c)); } catch (e) { toast((e as Error).message, "error"); }
     onDone(`${res.name} let in${res.unit_label ? ` to unit ${res.unit_label}` : ""}.`);
   }
 
-  const steps = onFoot ? ["Code"] : ["Licence disc", "Driver's licence", "Code"];
-  const at = onFoot ? 0 : step === "disc" ? 0 : step === "licence" ? 1 : 2;
+  const steps = onFoot ? ["Code"] : ["Licence disc", "Driver's licence", "Photos", "Code"];
+  const at = onFoot ? 0 : step === "disc" ? 0 : step === "licence" ? 1 : step === "photos" ? 2 : 3;
 
   return (
     <Sheet title={onFoot ? "Arriving on foot" : "Vehicle arriving"} onClose={onClose}>
@@ -294,8 +295,8 @@ function Arrive({ onFoot, units, presetCode = "", onClose, onDone }: {
         </>
       ) : (
         <>
-          <Scanner kind="disc" onResult={(d) => {
-            set({ plate: d.plate, vehicleDesc: d.description, discScanned: true, discExpiry: d.expiry });
+          <Scanner kind="disc" onResult={(d, photo) => {
+            set({ plate: d.plate, vehicleDesc: d.description, discScanned: true, discExpiry: d.expiry, discPhoto: photo });
             go("licence");
           }} />
           <Btn kind="quiet" onClick={() => setTyping(true)}>Disc cannot be scanned: type it in</Btn>
@@ -313,22 +314,32 @@ function Arrive({ onFoot, units, presetCode = "", onClose, onDone }: {
           <Field label="Driver's licence number" hint="optional">
             <input value={c.licenceNumber} onChange={(e) => set({ licenceNumber: e.target.value })} maxLength={20} autoComplete="off" />
           </Field>
-          <div className="photo-row">
-            <PhotoInput label="Photo of licence card" file={c.licencePhoto} onChange={(f) => set({ licencePhoto: f })} />
-          </div>
           <p className="muted small">Typing is recorded as "not scanned". Only use it when the card cannot be read.</p>
-          <Btn kind="primary" big disabled={!c.idNumber.trim() && !c.licenceNumber.trim()} onClick={() => go("code")}>Next: code</Btn>
+          <Btn kind="primary" big disabled={!c.idNumber.trim() && !c.licenceNumber.trim()} onClick={() => go("photos")}>Next: photos</Btn>
           <Btn kind="quiet" onClick={() => setTyping(false)}>Back to scanning</Btn>
         </>
       ) : (
         <>
-          <Scanner kind="licence" onResult={(l) => {
-            set({ scannedName: l.name, idNumber: l.idNumber, licenceNumber: l.licenceNumber, licenceScanned: true });
-            go("code");
+          <Scanner kind="licence" onResult={(l, photo) => {
+            set({ scannedName: l.name, idNumber: l.idNumber, licenceNumber: l.licenceNumber, licenceScanned: true, licencePhoto: photo });
+            go("photos");
           }} />
           <Btn kind="quiet" onClick={() => setTyping(true)}>Card cannot be scanned: type it in</Btn>
         </>
       ))}
+
+      {step === "photos" && (
+        <>
+          <p className="muted">Three photos go with every vehicle. The scans are already kept; take the front of the car so the number plate shows.</p>
+          <div className="photo-row three">
+            <PhotoInput label="Licence disc" file={c.discPhoto} onChange={(f) => set({ discPhoto: f })} />
+            <PhotoInput label="Licence card" file={c.licencePhoto} onChange={(f) => set({ licencePhoto: f })} />
+            <PhotoInput label="Front of the car" file={c.carPhoto} onChange={(f) => set({ carPhoto: f })} />
+          </div>
+          <Btn kind="primary" big disabled={!c.discPhoto || !c.licencePhoto || !c.carPhoto} onClick={() => go("code")}>Next: code</Btn>
+          {(!c.discPhoto || !c.licencePhoto || !c.carPhoto) && <p className="muted small center">All three photos are needed before the code.</p>}
+        </>
+      )}
 
       {step === "code" && !found && (
         <form className="code-card" onSubmit={(e) => e.preventDefault()}>
@@ -385,7 +396,7 @@ function NoCode({ units, capture, onBack, onDone }: {
     // alert the residents' phones, and say so if none of them can be reached
     invoke<{ devices?: number }>("notify", { visit_id: visitId })
       .then((r) => { if (!r.devices) toast("No phone in this unit has notifications on. Call or phone the resident.", "error"); }, () => {});
-    try { await uploadVisitPhotos(visitId, capture.licencePhoto, null); } catch (e) { toast((e as Error).message, "error"); }
+    try { await uploadVisitPhotos(visitId, photosOf(capture)); } catch (e) { toast((e as Error).message, "error"); }
     onDone(name.trim());
   }
   return (
@@ -539,9 +550,10 @@ function PhotoInput({ label, file, onChange }: { label: string; file: File | nul
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
   return (
     <label className={"photo" + (file ? " has" : "")}>
-      <input type="file" accept="image/*" capture="environment" onChange={(e) => onChange(e.target.files?.[0] ?? null)} />
+      <input type="file" accept="image/*" capture="environment" aria-label={`Photo: ${label}`}
+        onChange={(e) => { if (e.target.files?.[0]) onChange(e.target.files[0]); e.target.value = ""; }} />
       {preview ? <img src={preview} alt="" /> : <span className="photo-plus" aria-hidden="true">+</span>}
-      <span>{file ? "Retake" : label}</span>
+      <span>{label}{file ? " · retake" : ""}</span>
     </label>
   );
 }

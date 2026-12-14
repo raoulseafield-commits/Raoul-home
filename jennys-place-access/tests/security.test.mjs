@@ -209,6 +209,9 @@ await check("photos: guard uploads but cannot read; tenant cannot upload; admin 
   assert.ok((await guard.storage.from("visit-photos").createSignedUrl(path, 60)).error);
   assert.equal((await guard.rpc("attach_photos", { p_visit_id: visit1, p_licence_path: path, p_visitor_path: null })).error, null);
   assert.ok((await guard.rpc("attach_photos", { p_visit_id: visit1, p_licence_path: "other/licence.jpg", p_visitor_path: null })).error);
+  assert.ok((await guard.rpc("attach_photos", { p_visit_id: visit1, p_licence_path: null, p_visitor_path: null, p_disc_path: "other/disc.jpg" })).error);
+  assert.equal((await guard.rpc("attach_photos", { p_visit_id: visit1, p_licence_path: null, p_visitor_path: `${visit1}/car.jpg`, p_disc_path: `${visit1}/disc.jpg` })).error, null);
+  assert.equal(sql(`select disc_photo_path || ' ' || visitor_photo_path from visit_identity where visit_id='${visit1}'`), `${visit1}/disc.jpg ${visit1}/car.jpg`);
   assert.equal((await admin.storage.from("visit-photos").createSignedUrl(path, 60)).error, null);
   assert.ok((await guard.storage.from("visit-photos").upload(path, bytes, { upsert: true })).error, "overwrite");
 });
@@ -610,7 +613,7 @@ await check("purge removes old ID data and photos, keeps the visit log; tenants 
   assert.ok((await admin.rpc("run_purge")).error, "run_purge is service-only");
   sql(`update visit_identity set created_at = now() - interval '40 days' where visit_id='${visit1}'`);
   const r = await fn(admin, "purge", {});
-  assert.equal(r.data.identities, 1); assert.equal(r.data.photos, 1);
+  assert.equal(r.data.identities, 1); assert.equal(r.data.photos, 3);
   assert.equal(sql(`select count(*) from visit_identity where visit_id='${visit1}'`), "0");
   assert.equal(sql(`select count(*) from visits where id='${visit1}'`), "1");
   assert.ok((await admin.storage.from("visit-photos").download(`${visit1}/licence.jpg`)).error, "photo still stored");

@@ -177,7 +177,13 @@ await arrive.getByText("That barcode is not a South African driver's licence").w
 await arrive.getByRole("button", { name: "Card cannot be scanned: type it in" }).click();
 await arrive.getByLabel("Driver's name").fill("T Mokoena");
 await arrive.getByLabel("ID or passport number").fill("9001015009087");
-await arrive.locator('.photo input[type="file"]').setInputFiles("public/icon-512.png");
+await arrive.getByRole("button", { name: "Next: photos" }).click();
+// the disc photo was kept from the scan; the card and the car still have to be taken
+await arrive.getByText("All three photos are needed before the code.").waitFor();
+assert.ok(await arrive.getByRole("button", { name: "Next: code" }).isDisabled());
+await arrive.getByLabel("Photo: Licence card").setInputFiles("public/icon-512.png");
+await arrive.getByLabel("Photo: Front of the car").setInputFiles("public/icon-512.png");
+await shot(guard, "05b-guard-three-photos");
 await arrive.getByRole("button", { name: "Next: code" }).click();
 await arrive.getByLabel("6-digit access code").fill(code === "111111" ? "222222" : "111111");
 await arrive.getByRole("button", { name: "Check code" }).click();

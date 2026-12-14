@@ -75,22 +75,25 @@ export async function compressImage(file: File): Promise<Blob> {
   );
 }
 
-export async function uploadVisitPhotos(visitId: string, licence: File | null, visitor: File | null) {
+export type VisitPhotos = { disc: File | null; licence: File | null; car: File | null };
+
+/** Saves the gate's photos of an arrival: licence disc, licence card and the front of the car. */
+export async function uploadVisitPhotos(visitId: string, photos: VisitPhotos) {
   const put = async (kind: string, file: File | null) => {
     if (!file) return null;
     const path = `${visitId}/${kind}-${Date.now()}.jpg`;
     const { error } = await supabase.storage
       .from("visit-photos")
       .upload(path, await compressImage(file), { contentType: "image/jpeg" });
-    if (error) throw new Error("The photo did not upload. The visitor is logged without it.");
+    if (error) throw new Error("A photo did not upload. The visitor is logged without it.");
     return path;
   };
-  const [licencePath, visitorPath] = [await put("licence", licence), await put("visitor", visitor)];
-  if (licencePath || visitorPath) {
+  const [disc, licence, car] = [await put("disc", photos.disc), await put("licence", photos.licence), await put("car", photos.car)];
+  if (disc || licence || car) {
     const { error } = await supabase.rpc("attach_photos", {
-      p_visit_id: visitId, p_licence_path: licencePath, p_visitor_path: visitorPath,
+      p_visit_id: visitId, p_licence_path: licence, p_visitor_path: car, p_disc_path: disc,
     });
-    if (error) throw new Error("The photo did not save. The visitor is logged without it.");
+    if (error) throw new Error("The photos did not save. The visitor is logged without them.");
   }
 }
 
