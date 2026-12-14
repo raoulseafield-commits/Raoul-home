@@ -22,5 +22,6 @@ jobs:
           cd ci-out
           git init -q -b ci-results
           git config user.name "ci"; git config user.email "ci@users.noreply.github.com"
+          mkdir -p jennys-place-access && echo '{ "git": { "deploymentEnabled": false } }' > jennys-place-access/vercel.json
           git add -A && git commit -qm "probe results ${GITHUB_SHA::7}"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-results
