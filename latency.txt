@@ -1,0 +1,8 @@
+down 0.026749s
+right 0.062641s
+left 0.016286s
+right 0.037791s
+left 0.017572s
+up 0.018684s
+volup 0.020372s
+voldown 0.011752s

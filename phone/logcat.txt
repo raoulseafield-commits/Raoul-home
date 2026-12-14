@@ -1,0 +1,439 @@
+I/SystemConfig(  460): Reading permissions from /system/etc/permissions/com.android.media.remotedisplay.xml
+I/PackageManager(  460): /system_ext/priv-app/RemoteProvisioner changed; collecting certs
+I/SupplicantStaIfaceHalAidlImpl(  460): Remote Version: 1
+W/DefaultPermGrantPolicy(  460): Permission not found: android.permission.CHECK_REMOTE_LOCKSCREEN
+W/DefaultPermGrantPolicy(  460): Permission not found: com.google.android.wearable.permission.URI_REDIRECT_TO_REMOTE
+W/DefaultPermGrantPolicy(  460): Permission not found: android.permission.PROVIDE_REMOTE_CREDENTIALS
+V/WindowManagerShell(  793): addHandler: Remote
+W/BatteryControllerGoogle(  793): Caused by: android.os.RemoteException: Remote stack trace:
+I/AndroidRuntime(  859): VM exiting with result code 0, cleanup skipped.
+W/RemoteSmartspaceService(  460): could not bind to Intent { act=android.service.smartspace.SmartspaceService cmp=com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiSmartspaceService } using flags 67112961
+W/RemoteSmartspaceService(  460): could not bind to Intent { act=android.service.smartspace.SmartspaceService cmp=com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiSmartspaceService } using flags 67112961
+W/RemoteSmartspaceService(  460): could not bind to Intent { act=android.service.smartspace.SmartspaceService cmp=com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiSmartspaceService } using flags 67112961
+W/RemoteSmartspaceService(  460): could not bind to Intent { act=android.service.smartspace.SmartspaceService cmp=com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiSmartspaceService } using flags 67112961
+V/StorageManagerService(  460): Package com.android.remoteprovisioner does not have legacy storage
+D/nativeloader( 1095): Configuring classloader-namespace for other apk /system/framework/com.android.media.remotedisplay.jar. target_sdk_version=33, uses_libraries=ALL, library_path=/product/priv-app/PrebuiltGmsCore/lib/x86_64:/product/priv-app/PrebuiltGmsCore/PrebuiltGmsCore.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.google.android.gms
+D/ContentCapturePerUserService(  460): updateRemoteService(): creating new remote service for ComponentInfo{com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiContentCaptureService}
+D/ContentCapturePerUserService(  460): updateRemoteService(): destroying old remote service
+D/ContentCapturePerUserService(  460): updateRemoteService(): creating new remote service for ComponentInfo{com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiContentCaptureService}
+E/RemoteAugmentedAutofillService(  460): Bad service name for flags 1048704: com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiAugmentedAutofillService
+W/RemoteContentCaptureService(  460): could not bind to Intent { act=android.service.contentcapture.ContentCaptureService cmp=com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiContentCaptureService } using flags 67112961
+W/ContentCapturePerUserService(  460): remote service died: RemoteContentCaptureService[ComponentInfo{com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiContentCaptureService} 34228425 (unbound)]
+W/RemoteContentCaptureService(  460): could not bind to Intent { act=android.service.contentcapture.ContentCaptureService cmp=com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiContentCaptureService } using flags 67112961
+W/ContentCapturePerUserService(  460): remote service died: RemoteContentCaptureService[ComponentInfo{com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiContentCaptureService} 39667713 (unbound)]
+W/RemoteSystemCaptionsManagerService(  460): Could not bind to Intent { act=android.service.systemcaptions.SystemCaptionsManagerService cmp=com.google.android.as/com.google.android.apps.miphone.aiai.captions.SystemCaptionsManagerService } with flags 67112961
+I/DynamiteModule( 1095): Considering local module com.google.android.gms.providerinstaller.dynamite:1 and remote module com.google.android.gms.providerinstaller.dynamite:0
+D/nativeloader( 1284): Configuring classloader-namespace for other apk /system/framework/com.android.media.remotedisplay.jar. target_sdk_version=33, uses_libraries=ALL, library_path=/product/priv-app/PrebuiltGmsCore/lib/x86_64:/product/priv-app/PrebuiltGmsCore/PrebuiltGmsCore.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.google.android.gms
+W/GmsCoreLogger( 1095): android.os.RemoteException: The com.google.android.gms.auth.accounts provider is not available.
+I/DynamiteModule( 1095): Considering local module com.google.android.gms.googlecertificates:7 and remote module com.google.android.gms.googlecertificates:7
+I/DynamiteModule( 1284): Considering local module com.google.android.gms.providerinstaller.dynamite:1 and remote module com.google.android.gms.providerinstaller.dynamite:0
+W/GmsCoreLogger( 1284): android.os.RemoteException: The com.google.android.gms.auth.accounts provider is not available.
+W/RemoteSmartspaceService(  460): could not bind to Intent { act=android.service.smartspace.SmartspaceService cmp=com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiSmartspaceService } using flags 67112961
+W/RemoteSmartspaceService(  460): could not bind to Intent { act=android.service.smartspace.SmartspaceService cmp=com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiSmartspaceService } using flags 67112961
+W/RemoteSmartspaceService(  460): could not bind to Intent { act=android.service.smartspace.SmartspaceService cmp=com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiSmartspaceService } using flags 67112961
+W/RemoteSmartspaceService(  460): could not bind to Intent { act=android.service.smartspace.SmartspaceService cmp=com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiSmartspaceService } using flags 67112961
+W/RemoteSmartspaceService(  460): could not bind to Intent { act=android.service.smartspace.SmartspaceService cmp=com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiSmartspaceService } using flags 67112961
+D/ContentCapturePerUserService(  460): updateRemoteService(): creating new remote service for ComponentInfo{com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiContentCaptureService}
+D/ContentCapturePerUserService(  460): updateRemoteService(): destroying old remote service
+D/ContentCapturePerUserService(  460): updateRemoteService(): creating new remote service for ComponentInfo{com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiContentCaptureService}
+D/AmbientContextManagerPerUserService(  460): Trying to cancel the remote request. Reason: Service destroyed.
+I/DynamiteModule( 1545): Considering local module com.google.android.gms.cronet_dynamite:0 and remote module com.google.android.gms.cronet_dynamite:2411
+I/DynamiteModule( 1545): Selected remote version of com.google.android.gms.cronet_dynamite, version >= 2411
+I/DynamiteModule( 1284): Considering local module com.google.android.gms.googlecertificates:7 and remote module com.google.android.gms.googlecertificates:7
+W/BcSmartspaceView( 1057): Caused by: android.os.RemoteException: Remote stack trace:
+D/ContentCapturePerUserService(  460): updateRemoteService(): destroying old remote service
+D/ContentCapturePerUserService(  460): updateRemoteService(): creating new remote service for ComponentInfo{com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiContentCaptureService}
+I/DynamiteModule( 1787): Considering local module com.google.android.gms.googlecertificates:0 and remote module com.google.android.gms.googlecertificates:7
+I/DynamiteModule( 1787): Selected remote version of com.google.android.gms.googlecertificates, version >= 7
+I/DynamiteModule( 1787): Considering local module com.google.android.gms.cast.framework.dynamite:0 and remote module com.google.android.gms.cast.framework.dynamite:226
+I/DynamiteModule( 1787): Selected remote version of com.google.android.gms.cast.framework.dynamite, version >= 226
+W/ProviderInstaller( 1862): Failed to load providerinstaller module: No acceptable module com.google.android.gms.providerinstaller.dynamite found. Local version is 0 and remote version is 0.
+D/nativeloader( 1862): Configuring classloader-namespace for other apk /system/framework/com.android.media.remotedisplay.jar. target_sdk_version=33, uses_libraries=ALL, library_path=/product/priv-app/PrebuiltGmsCore/lib/x86_64:/product/priv-app/PrebuiltGmsCore/PrebuiltGmsCore.apk!/lib/x86_64, permitted_path=/data:/mnt/expand
+W/BcSmartspaceView( 1057): Caused by: android.os.RemoteException: Remote stack trace:
+I/DynamiteModule( 2491): Considering local module com.google.android.gms.googlecertificates:0 and remote module com.google.android.gms.googlecertificates:7
+I/DynamiteModule( 2491): Selected remote version of com.google.android.gms.googlecertificates, version >= 7
+I/DynamiteModule( 1572): Considering local module com.google.android.gms.googlecertificates:0 and remote module com.google.android.gms.googlecertificates:7
+I/DynamiteModule( 1572): Selected remote version of com.google.android.gms.googlecertificates, version >= 7
+I/DynamiteModule( 1787): Considering local module com.google.android.gms.cronet_dynamite:0 and remote module com.google.android.gms.cronet_dynamite:2411
+I/DynamiteModule( 1787): Selected remote version of com.google.android.gms.cronet_dynamite, version >= 2411
+W/ProviderInstaller( 1763): Failed to load providerinstaller module: No acceptable module com.google.android.gms.providerinstaller.dynamite found. Local version is 0 and remote version is 0.
+D/nativeloader( 1763): Configuring classloader-namespace for other apk /system/framework/com.android.media.remotedisplay.jar. target_sdk_version=33, uses_libraries=ALL, library_path=/product/priv-app/PrebuiltGmsCore/lib/x86_64:/product/priv-app/PrebuiltGmsCore/PrebuiltGmsCore.apk!/lib/x86_64, permitted_path=/data:/mnt/expand
+I/DynamiteModule( 1763): Considering local module com.google.android.gms.ads.dynamite:0 and remote module com.google.android.gms.ads.dynamite:231004600
+I/DynamiteModule( 1763): Selected remote version of com.google.android.gms.ads.dynamite, version >= 231004600
+W/BcSmartspaceView( 1057): Caused by: android.os.RemoteException: Remote stack trace:
+I/ChimeraSrvcProxy( 1095): NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl
+I/ChimeraSrvcProxy( 1095): NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl
+W/FontsContract( 1787): Remote font fetch timed out: com.google.android.gms.fonts/Google Sans:500
+I/ChimeraSrvcProxy( 1095): NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl
+D/nativeloader( 2987): Configuring classloader-namespace for other apk /system/framework/com.android.media.remotedisplay.jar. target_sdk_version=33, uses_libraries=ALL, library_path=/product/priv-app/PrebuiltGmsCore/lib/x86_64:/product/priv-app/PrebuiltGmsCore/PrebuiltGmsCore.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.google.android.gms
+I/DynamiteModule( 1095): Considering local module com.google.android.gms.providerinstaller.dynamite:1 and remote module com.google.android.gms.providerinstaller.dynamite:0
+V/BackupManagerService(  460): [UserID:0] restoreAtInstall pkg=za.co.dipixel.remote token=1 restoreSet=0
+I/AppsFilter(  460): interaction: PackageSetting{5a5ce86 za.co.dipixel.remote/10174} -> PackageSetting{e29f347 com.google.android.gm/10144} BLOCKED
+I/AppsFilter(  460): interaction: PackageSetting{5a5ce86 za.co.dipixel.remote/10174} -> PackageSetting{57949d com.google.android.cellbroadcastreceiver/10173} BLOCKED
+I/ActivityTaskManager(  460): START u0 {flg=0x10000000 cmp=za.co.dipixel.remote/.MainActivity} from uid 2000
+W/ProviderInstaller( 2448): Failed to load providerinstaller module: No acceptable module com.google.android.gms.providerinstaller.dynamite found. Local version is 0 and remote version is 0.
+D/CoreBackPreview(  460): Window{6b74ac7 u0 Splash Screen za.co.dipixel.remote}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@d2a8dd5, mPriority=0}
+I/.dipixel.remote( 3226): Late-enabling -Xcheck:jni
+D/MediaPlayerList(  990): Name of package changed: za.co.dipixel.remote
+I/SdkSandboxManager(  460): No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10174, mPackageName='za.co.dipixel.remote'}
+I/ActivityManager(  460): Start proc 3226:za.co.dipixel.remote/u0a174 for next-top-activity {za.co.dipixel.remote/za.co.dipixel.remote.MainActivity}
+I/.dipixel.remote( 3226): Using CollectorTypeCC GC.
+W/.dipixel.remote( 3226): Unexpected CPU variant for x86: x86_64.
+W/.dipixel.remote( 3226): Known variants: atom, sandybridge, silvermont, kabylake, default
+D/nativeloader( 2448): Configuring classloader-namespace for other apk /system/framework/com.android.media.remotedisplay.jar. target_sdk_version=33, uses_libraries=ALL, library_path=/product/priv-app/PrebuiltGmsCore/lib/x86_64:/product/priv-app/PrebuiltGmsCore/PrebuiltGmsCore.apk!/lib/x86_64, permitted_path=/data:/mnt/expand
+D/MediaPlayerList(  990): Name of package changed: za.co.dipixel.remote
+W/BackupTransportManager(  460): Package za.co.dipixel.remote enabled setting: 0
+W/ziparchive( 3226): Unable to open '/data/app/~~ui2Ofmf_TQ3RP-h_S-X5FA==/za.co.dipixel.remote-SmMHLoXIeuFafUkVHV_PUg==/base.dm': No such file or directory
+W/ziparchive( 3226): Unable to open '/data/app/~~ui2Ofmf_TQ3RP-h_S-X5FA==/za.co.dipixel.remote-SmMHLoXIeuFafUkVHV_PUg==/base.dm': No such file or directory
+I/AppsFilter(  460): interaction: PackageSetting{e8ae6f7 za.co.dipixel.remote/10174} -> PackageSetting{d8dc964 com.google.android.gm/10144} BLOCKED
+I/RemoteVvmTaskManager( 1020): Binding to ComponentInfo{com.google.android.dialer/com.android.voicemail.impl.DialerVisualVoicemailService}
+I/DynamiteModule( 2987): Considering local module com.google.android.gms.providerinstaller.dynamite:1 and remote module com.google.android.gms.providerinstaller.dynamite:0
+D/nativeloader( 3226): Configuring classloader-namespace for other apk /data/app/~~ui2Ofmf_TQ3RP-h_S-X5FA==/za.co.dipixel.remote-SmMHLoXIeuFafUkVHV_PUg==/base.apk. target_sdk_version=34, uses_libraries=, library_path=/data/app/~~ui2Ofmf_TQ3RP-h_S-X5FA==/za.co.dipixel.remote-SmMHLoXIeuFafUkVHV_PUg==/lib/x86_64:/data/app/~~ui2Ofmf_TQ3RP-h_S-X5FA==/za.co.dipixel.remote-SmMHLoXIeuFafUkVHV_PUg==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/za.co.dipixel.remote
+V/GraphicsEnvironment( 3226): ANGLE Developer option for 'za.co.dipixel.remote' set to: 'default'
+V/GraphicsEnvironment( 3226): ANGLE GameManagerService for za.co.dipixel.remote: false
+W/.dipixel.remote( 3226): Method boolean androidx.compose.runtime.snapshots.SnapshotStateList.conditionalUpdate(boolean, kotlin.jvm.functions.Function1) failed lock verification and will run slower.
+W/.dipixel.remote( 3226): Common causes for lock verification issues are non-optimized dex code
+W/.dipixel.remote( 3226): and incorrect proguard optimizations.
+W/.dipixel.remote( 3226): Method boolean androidx.compose.runtime.snapshots.SnapshotStateList.conditionalUpdate$default(androidx.compose.runtime.snapshots.SnapshotStateList, boolean, kotlin.jvm.functions.Function1, int, java.lang.Object) failed lock verification and will run slower.
+W/.dipixel.remote( 3226): Method java.lang.Object androidx.compose.runtime.snapshots.SnapshotStateList.mutate(kotlin.jvm.functions.Function1) failed lock verification and will run slower.
+W/.dipixel.remote( 3226): Method void androidx.compose.runtime.snapshots.SnapshotStateList.update(boolean, kotlin.jvm.functions.Function1) failed lock verification and will run slower.
+W/.dipixel.remote( 3226): Method void androidx.compose.runtime.snapshots.SnapshotStateList.update$default(androidx.compose.runtime.snapshots.SnapshotStateList, boolean, kotlin.jvm.functions.Function1, int, java.lang.Object) failed lock verification and will run slower.
+I/DynamiteModule( 3075): Considering local module com.google.android.gms.providerinstaller.dynamite:0 and remote module com.google.android.gms.providerinstaller.dynamite:0
+W/ProviderInstaller( 3075): Failed to load providerinstaller module: No acceptable module com.google.android.gms.providerinstaller.dynamite found. Local version is 0 and remote version is 0.
+D/nativeloader( 3075): Configuring classloader-namespace for other apk /system/framework/com.android.media.remotedisplay.jar. target_sdk_version=33, uses_libraries=ALL, library_path=/product/priv-app/PrebuiltGmsCore/lib/x86_64:/product/priv-app/PrebuiltGmsCore/PrebuiltGmsCore.apk!/lib/x86_64, permitted_path=/data:/mnt/expand
+W/InputManager-JNI(  460): Input channel object '3e1e43e za.co.dipixel.remote/za.co.dipixel.remote.MainActivity (client)' was disposed without first being removed with the input manager!
+E/WindowManager(  460): setOnBackInvokedCallback(): No window state for package:za.co.dipixel.remote
+E/WindowManager(  460): setOnBackInvokedCallback(): No window state for package:za.co.dipixel.remote
+D/CoreBackPreview(  460): Window{74b5d11 u0 za.co.dipixel.remote/za.co.dipixel.remote.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@a3c664e, mPriority=0}
+D/CarrierSvcBindHelper( 1020): onPackageAdded: za.co.dipixel.remote
+I/AppsFilter(  460): interaction: PackageSetting{e8ae6f7 za.co.dipixel.remote/10174} -> PackageSetting{8764d9c com.google.android.as/10117} BLOCKED
+E/RemoteAugmentedAutofillService(  460): Bad service name for flags 1048704: com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiAugmentedAutofillService
+D/CarrierSvcBindHelper( 1020): onPackageModified: za.co.dipixel.remote
+I/AppsFilter(  460): interaction: PackageSetting{e8ae6f7 za.co.dipixel.remote/10174} -> PackageSetting{32bb443 com.google.android.apps.messaging/10112} BLOCKED
+I/DynamiteModule( 1284): Considering local module com.google.android.gms.providerinstaller.dynamite:1 and remote module com.google.android.gms.providerinstaller.dynamite:0
+W/.dipixel.remote( 3226): Verification of long kotlin.collections.ArraysKt___ArraysKt.minByOrThrow(long[], kotlin.jvm.functions.Function1) took 126.589ms (592.47 bytecodes/s) (3216B approximate peak alloc)
+I/DynamiteModule( 1284): Considering local module com.google.android.gms.providerinstaller.dynamite:1 and remote module com.google.android.gms.providerinstaller.dynamite:0
+I/DynamiteModule( 2987): Considering local module com.google.android.gms.cronet_dynamite:0 and remote module com.google.android.gms.cronet_dynamite:2411
+I/DynamiteModule( 2987): Selected remote version of com.google.android.gms.cronet_dynamite, version >= 2411
+I/WindowManager(  460): finishDrawing of relaunch: Window{74b5d11 u0 za.co.dipixel.remote/za.co.dipixel.remote.MainActivity} 3939ms
+D/CoreBackPreview(  460): Window{6b74ac7 u0 Splash Screen za.co.dipixel.remote EXITING}: Setting back callback null
+W/InputManager-JNI(  460): Input channel object '6b74ac7 Splash Screen za.co.dipixel.remote (client)' was disposed without first being removed with the input manager!
+I/DynamiteModule( 1284): Considering local module com.google.android.gms.providerinstaller.dynamite:1 and remote module com.google.android.gms.providerinstaller.dynamite:0
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: postUpdateRcsAvailability, hint: NO_HINT
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: updateRcsAvailability, hint: NO_HINT
+W/ziparchive(  460): Unable to open '/data/app/~~ui2Ofmf_TQ3RP-h_S-X5FA==/za.co.dipixel.remote-SmMHLoXIeuFafUkVHV_PUg==/base.dm': No such file or directory
+I/AppsFilter(  460): interaction: PackageSetting{e8ae6f7 za.co.dipixel.remote/10174} -> PackageSetting{cdadb9e com.google.android.gm/10144} BLOCKED
+I/DynamiteModule( 1284): Considering local module com.google.android.gms.providerinstaller.dynamite:1 and remote module com.google.android.gms.providerinstaller.dynamite:0
+D/ImsResolver( 1020): maybeAddedImsService, packageName: za.co.dipixel.remote
+I/ActivityTaskManager(  460): Displayed za.co.dipixel.remote/.MainActivity: +4s448ms
+D/ImsResolver( 1020): maybeAddedImsService, packageName: za.co.dipixel.remote
+W/Binder  (  460): 	at com.android.server.contentcapture.ContentCapturePerUserService$ContentCaptureServiceRemoteCallback.updateContentCaptureOptions(ContentCapturePerUserService.java:733)
+W/Binder  (  460): 	at com.android.server.contentcapture.ContentCapturePerUserService$ContentCaptureServiceRemoteCallback.setContentCaptureWhitelist(ContentCapturePerUserService.java:646)
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: postUpdateRcsAvailability, hint: NO_HINT
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: postUpdateRcsAvailability, hint: NO_HINT
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: updateRcsAvailability, hint: NO_HINT
+I/GoogleInputMethodService( 1545): GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=za.co.dipixel.remote fieldId=-1 fieldName=null extras=null}, false)
+I/DynamiteModule( 1284): Considering local module com.google.android.gms.providerinstaller.dynamite:1 and remote module com.google.android.gms.providerinstaller.dynamite:0
+W/ProviderInstaller( 2448): Failed to load providerinstaller module: No acceptable module com.google.android.gms.providerinstaller.dynamite found. Local version is 0 and remote version is 0.
+I/DynamiteModule( 3358): Considering local module com.google.android.gms.providerinstaller.dynamite:0 and remote module com.google.android.gms.providerinstaller.dynamite:0
+W/ProviderInstaller( 3358): Failed to load providerinstaller module: No acceptable module com.google.android.gms.providerinstaller.dynamite found. Local version is 0 and remote version is 0.
+D/nativeloader( 3358): Configuring classloader-namespace for other apk /system/framework/com.android.media.remotedisplay.jar. target_sdk_version=33, uses_libraries=ALL, library_path=/product/priv-app/PrebuiltGmsCore/lib/x86_64:/product/priv-app/PrebuiltGmsCore/PrebuiltGmsCore.apk!/lib/x86_64, permitted_path=/data:/mnt/expand
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: updateRcsAvailability, hint: NO_HINT
+I/DynamiteModule( 1284): Considering local module com.google.android.gms.providerinstaller.dynamite:1 and remote module com.google.android.gms.providerinstaller.dynamite:0
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: postUpdateRcsAvailability, hint: NO_HINT
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: postUpdateRcsAvailability, hint: NO_HINT
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: postUpdateRcsAvailability, hint: NO_HINT
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: postUpdateRcsAvailability, hint: NO_HINT
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: updateRcsAvailability, hint: NO_HINT
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: updateRcsAvailability, hint: NO_HINT
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: updateRcsAvailability, hint: NO_HINT
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: updateRcsAvailability, hint: NO_HINT
+I/AppsFilter(  460): interaction: PackageSetting{e8ae6f7 za.co.dipixel.remote/10174} -> PackageSetting{d0e89f7 com.google.android.partnersetup/10103} BLOCKED
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: postUpdateRcsAvailability, hint: SINGLE_REGISTRATION_CAPABILITY_UPDATE
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: updateRcsAvailability, hint: SINGLE_REGISTRATION_CAPABILITY_UPDATE
+D/ProfileInstaller( 3226): Installing profile for za.co.dipixel.remote
+I/DynamiteModule( 1284): Considering local module com.google.android.gms.providerinstaller.dynamite:1 and remote module com.google.android.gms.providerinstaller.dynamite:0
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: postUpdateRcsAvailability, hint: NO_HINT
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: updateRcsAvailabilityPostProcess, Get Updated RcsAvailability, RcsAvailability: BUGLE_LOADING_AVAILABILITY_IN_PROGRESS, SimId: redacted-pii[0-chars]
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: postUpdateRcsAvailability, hint: NO_HINT
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: updateRcsAvailability, hint: NO_HINT
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: updateRcsAvailability, hint: NO_HINT
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: updateRcsAvailabilityPostProcess, Get Updated RcsAvailability, RcsAvailability: BUGLE_LOADING_AVAILABILITY_IN_PROGRESS, SimId: redacted-pii[0-chars]
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: updateRcsAvailabilityPostProcess, Get Updated RcsAvailability, RcsAvailability: BUGLE_LOADING_AVAILABILITY_IN_PROGRESS, SimId: redacted-pii[0-chars]
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: updateRcsAvailabilityPostProcess, Get Updated RcsAvailability, RcsAvailability: BUGLE_LOADING_AVAILABILITY_IN_PROGRESS, SimId: redacted-pii[0-chars]
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: updateRcsAvailabilityPostProcess, Get Updated RcsAvailability, RcsAvailability: BUGLE_LOADING_AVAILABILITY_IN_PROGRESS, SimId: redacted-pii[0-chars]
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: updateRcsAvailabilityPostProcess, Get Updated RcsAvailability, RcsAvailability: BUGLE_LOADING_AVAILABILITY_IN_PROGRESS, SimId: redacted-pii[0-chars]
+I/DynamiteModule( 1284): Considering local module com.google.android.gms.providerinstaller.dynamite:1 and remote module com.google.android.gms.providerinstaller.dynamite:0
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: postUpdateRcsAvailability, hint: NO_HINT
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: updateRcsAvailability, hint: NO_HINT
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: updateRcsAvailabilityPostProcess, Get Updated RcsAvailability, RcsAvailability: BUGLE_LOADING_AVAILABILITY_IN_PROGRESS, SimId: redacted-pii[0-chars]
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: updateRcsAvailabilityPostProcess, Get Updated RcsAvailability, RcsAvailability: BUGLE_LOADING_AVAILABILITY_IN_PROGRESS, SimId: redacted-pii[0-chars]
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: postUpdateRcsAvailability, hint: NO_HINT
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: updateRcsAvailability, hint: NO_HINT
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: updateRcsAvailabilityPostProcess, Get Updated RcsAvailability, RcsAvailability: BUGLE_LOADING_AVAILABILITY_IN_PROGRESS, SimId: redacted-pii[0-chars]
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: postUpdateRcsAvailability, hint: NO_HINT
+I/RemoteVvmTaskManager( 1020): Binding to ComponentInfo{com.google.android.dialer/com.android.voicemail.impl.DialerVisualVoicemailService}
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: updateRcsAvailability, hint: NO_HINT
+E/dlpn    ( 1095): 	at com.google.android.gms.auth.proximity.RemoteDevice.a(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: postUpdateRcsAvailability, hint: NO_HINT
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: postUpdateRcsAvailability, hint: NO_HINT
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: updateRcsAvailability, hint: NO_HINT
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: updateRcsAvailability, hint: NO_HINT
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: postUpdateRcsAvailability, hint: NO_HINT
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: updateRcsAvailability, hint: NO_HINT
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: updateRcsAvailabilityPostProcess, Get Updated RcsAvailability, RcsAvailability: BUGLE_LOADING_AVAILABILITY_IN_PROGRESS, SimId: redacted-pii[0-chars]
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: postUpdateRcsAvailability, hint: NO_HINT
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: updateRcsAvailabilityPostProcess, Get Updated RcsAvailability, RcsAvailability: BUGLE_LOADING_AVAILABILITY_IN_PROGRESS, SimId: redacted-pii[0-chars]
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: updateRcsAvailability, hint: NO_HINT
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: updateRcsAvailabilityPostProcess, Get Updated RcsAvailability, RcsAvailability: BUGLE_LOADING_AVAILABILITY_IN_PROGRESS, SimId: redacted-pii[0-chars]
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: updateRcsAvailabilityPostProcess, Get Updated RcsAvailability, RcsAvailability: BUGLE_LOADING_AVAILABILITY_IN_PROGRESS, SimId: redacted-pii[0-chars]
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: updateRcsAvailabilityPostProcess, Get Updated RcsAvailability, RcsAvailability: BUGLE_LOADING_AVAILABILITY_IN_PROGRESS, SimId: redacted-pii[0-chars]
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: updateRcsAvailabilityPostProcess, Get Updated RcsAvailability, RcsAvailability: BUGLE_LOADING_AVAILABILITY_IN_PROGRESS, SimId: redacted-pii[0-chars]
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: updateRcsAvailabilityPostProcess, Get Updated RcsAvailability, RcsAvailability: BUGLE_LOADING_AVAILABILITY_IN_PROGRESS, SimId: redacted-pii[0-chars]
+I/ActivityManager(  460): Force stopping za.co.dipixel.remote appid=10174 user=0: from pid 3814
+I/ActivityManager(  460): Killing 3226:za.co.dipixel.remote/u0a174 (adj 0): stop za.co.dipixel.remote due to from pid 3814
+I/WindowManager(  460): WIN DEATH: Window{74b5d11 u0 za.co.dipixel.remote/za.co.dipixel.remote.MainActivity}
+W/InputManager-JNI(  460): Input channel object '74b5d11 za.co.dipixel.remote/za.co.dipixel.remote.MainActivity (client)' was disposed without first being removed with the input manager!
+W/ActivityTaskManager(  460): Force removing ActivityRecord{e696a39 u0 za.co.dipixel.remote/.MainActivity} t9 f}}: app died, no saved state
+D/CarrierSvcBindHelper( 1020): onHandleForceStop: [za.co.dipixel.remote]
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: updateRcsAvailabilityPostProcess, Get Updated RcsAvailability, RcsAvailability: BUGLE_LOADING_AVAILABILITY_IN_PROGRESS, SimId: redacted-pii[0-chars]
+V/ActivityManager(  460): Got obituary of 3226:za.co.dipixel.remote
+I/ActivityTaskManager(  460): START u0 {flg=0x10000000 cmp=za.co.dipixel.remote/.MainActivity} from uid 2000
+D/CoreBackPreview(  460): Window{120e7d5 u0 Splash Screen za.co.dipixel.remote}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@49b4edb, mPriority=0}
+I/ActivityManager(  460): Start proc 3863:com.android.remoteprovisioner/u0a151 for service {com.android.remoteprovisioner/com.android.remoteprovisioner.service.GenerateRkpKeyService}
+I/ActivityManager(  460): Start proc 3864:za.co.dipixel.remote/u0a174 for next-top-activity {za.co.dipixel.remote/za.co.dipixel.remote.MainActivity}
+I/DynamiteModule( 1284): Considering local module com.google.android.gms.providerinstaller.dynamite:1 and remote module com.google.android.gms.providerinstaller.dynamite:0
+I/.dipixel.remote( 3864): Late-enabling -Xcheck:jni
+I/.dipixel.remote( 3864): Using CollectorTypeCC GC.
+W/.dipixel.remote( 3864): Unexpected CPU variant for x86: x86_64.
+W/.dipixel.remote( 3864): Known variants: atom, sandybridge, silvermont, kabylake, default
+I/DynamiteModule( 1284): Considering local module com.google.android.gms.providerinstaller.dynamite:1 and remote module com.google.android.gms.providerinstaller.dynamite:0
+I/DynamiteModule( 1284): Considering local module com.google.android.gms.providerinstaller.dynamite:1 and remote module com.google.android.gms.providerinstaller.dynamite:0
+I/DynamiteModule( 1284): Considering local module com.google.android.gms.providerinstaller.dynamite:1 and remote module com.google.android.gms.providerinstaller.dynamite:0
+I/DynamiteModule( 1284): Considering local module com.google.android.gms.providerinstaller.dynamite:1 and remote module com.google.android.gms.providerinstaller.dynamite:0
+I/DynamiteModule( 1284): Considering local module com.google.android.gms.providerinstaller.dynamite:1 and remote module com.google.android.gms.providerinstaller.dynamite:0
+W/ziparchive( 3864): Unable to open '/data/app/~~ui2Ofmf_TQ3RP-h_S-X5FA==/za.co.dipixel.remote-SmMHLoXIeuFafUkVHV_PUg==/base.dm': No such file or directory
+W/ziparchive( 3864): Unable to open '/data/app/~~ui2Ofmf_TQ3RP-h_S-X5FA==/za.co.dipixel.remote-SmMHLoXIeuFafUkVHV_PUg==/base.dm': No such file or directory
+D/nativeloader( 3863): Configuring classloader-namespace-shared for other apk /system_ext/priv-app/RemoteProvisioner/RemoteProvisioner.apk. target_sdk_version=33, uses_libraries=, library_path=/system_ext/priv-app/RemoteProvisioner/lib/x86_64:/system/lib64:/system_ext/lib64, permitted_path=/data:/mnt/expand:/data/user/0/com.android.remoteprovisioner:/system_ext/priv-app/RemoteProvisioner:/system/lib64:/system_ext/lib64
+V/GraphicsEnvironment( 3863): ANGLE Developer option for 'com.android.remoteprovisioner' set to: 'default'
+V/GraphicsEnvironment( 3863): ANGLE GameManagerService for com.android.remoteprovisioner: false
+I/RemoteProvisioningService( 3863): Notify key generated ping for secLevel: 1
+I/RemoteProvisioner( 3863): Pool status 0, 0, 0, 0
+I/RemoteProvisioningService( 3863): Pool status.
+I/RemoteProvisioningService( 3863): Total: 0
+I/RemoteProvisioningService( 3863): Attested: 0
+I/RemoteProvisioningService( 3863): Unassigned: 0
+I/RemoteProvisioningService( 3863): Expiring: 0
+I/RemoteProvisioningService( 3863): Need to generate 6 keys.
+I/RemoteProvisioningService( 3863): Generated 6 keys. 0 keys were also available for signing previous to generation.
+I/RemoteProvisioningService( 3863): All signed keys are currently in use, provisioning more.
+I/RemoteProvisioningService( 3863): Requesting 6 keys to be provisioned.
+I/RemoteProvisioningService( 3863): Request for 6 keys to be provisioned.
+I/RemoteProvisioner( 3863): Packaging 6 keys into a CSR. Test: false
+D/nativeloader( 3864): Configuring classloader-namespace for other apk /data/app/~~ui2Ofmf_TQ3RP-h_S-X5FA==/za.co.dipixel.remote-SmMHLoXIeuFafUkVHV_PUg==/base.apk. target_sdk_version=34, uses_libraries=, library_path=/data/app/~~ui2Ofmf_TQ3RP-h_S-X5FA==/za.co.dipixel.remote-SmMHLoXIeuFafUkVHV_PUg==/lib/x86_64:/data/app/~~ui2Ofmf_TQ3RP-h_S-X5FA==/za.co.dipixel.remote-SmMHLoXIeuFafUkVHV_PUg==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/za.co.dipixel.remote
+V/GraphicsEnvironment( 3864): ANGLE Developer option for 'za.co.dipixel.remote' set to: 'default'
+V/GraphicsEnvironment( 3864): ANGLE GameManagerService for za.co.dipixel.remote: false
+W/.dipixel.remote( 3864): Method boolean androidx.compose.runtime.snapshots.SnapshotStateList.conditionalUpdate(boolean, kotlin.jvm.functions.Function1) failed lock verification and will run slower.
+W/.dipixel.remote( 3864): Common causes for lock verification issues are non-optimized dex code
+W/.dipixel.remote( 3864): and incorrect proguard optimizations.
+W/.dipixel.remote( 3864): Method boolean androidx.compose.runtime.snapshots.SnapshotStateList.conditionalUpdate$default(androidx.compose.runtime.snapshots.SnapshotStateList, boolean, kotlin.jvm.functions.Function1, int, java.lang.Object) failed lock verification and will run slower.
+W/.dipixel.remote( 3864): Method java.lang.Object androidx.compose.runtime.snapshots.SnapshotStateList.mutate(kotlin.jvm.functions.Function1) failed lock verification and will run slower.
+W/.dipixel.remote( 3864): Method void androidx.compose.runtime.snapshots.SnapshotStateList.update(boolean, kotlin.jvm.functions.Function1) failed lock verification and will run slower.
+W/.dipixel.remote( 3864): Method void androidx.compose.runtime.snapshots.SnapshotStateList.update$default(androidx.compose.runtime.snapshots.SnapshotStateList, boolean, kotlin.jvm.functions.Function1, int, java.lang.Object) failed lock verification and will run slower.
+D/CoreBackPreview(  460): Window{2a18758 u0 za.co.dipixel.remote/za.co.dipixel.remote.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@7ee8fb3, mPriority=0}
+I/DynamiteModule( 1284): Considering local module com.google.android.gms.providerinstaller.dynamite:1 and remote module com.google.android.gms.providerinstaller.dynamite:0
+I/RemoteProvisioningService( 3863): Received 6 certificate chains from the server.
+I/RemoteProvisioningService( 3863): In provisionCerts: Requested 6 keys. 6 were provisioned.
+I/AppsFilter(  460): interaction: PackageSetting{341534d za.co.dipixel.remote/10174} -> PackageSetting{8764d9c com.google.android.as/10117} BLOCKED
+E/RemoteAugmentedAutofillService(  460): Bad service name for flags 1048704: com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiAugmentedAutofillService
+I/AppsFilter(  460): interaction: PackageSetting{341534d za.co.dipixel.remote/10174} -> PackageSetting{58df680 com.android.remoteprovisioner/10151} BLOCKED
+D/MediaPlayerList(  990): Name of package changed: com.android.remoteprovisioner
+D/CarrierSvcBindHelper( 1020): onPackageModified: com.android.remoteprovisioner
+D/ImsResolver( 1020): maybeAddedImsService, packageName: com.android.remoteprovisioner
+I/DynamiteModule( 1284): Considering local module com.google.android.gms.flags:3 and remote module com.google.android.gms.flags:3
+I/DynamiteModule( 1284): Considering local module com.google.android.gms.providerinstaller.dynamite:1 and remote module com.google.android.gms.providerinstaller.dynamite:0
+W/ziparchive(  460): Unable to open '/data/app/~~ui2Ofmf_TQ3RP-h_S-X5FA==/za.co.dipixel.remote-SmMHLoXIeuFafUkVHV_PUg==/base.dm': No such file or directory
+I/ActivityTaskManager(  460): Displayed za.co.dipixel.remote/.MainActivity: +4s381ms
+D/CoreBackPreview(  460): Window{120e7d5 u0 Splash Screen za.co.dipixel.remote}: Setting back callback null
+W/InputManager-JNI(  460): Input channel object '120e7d5 Splash Screen za.co.dipixel.remote (client)' was disposed without first being removed with the input manager!
+I/GoogleInputMethodService( 1545): GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=za.co.dipixel.remote fieldId=-1 fieldName=null extras=null}, false)
+I/RemoteProvisioningService( 3863): Notify key generated ping for secLevel: 1
+I/RemoteProvisioner( 3863): Pool status 6, 5, 0, 6
+I/RemoteProvisioningService( 3863): Pool status.
+I/RemoteProvisioningService( 3863): Total: 6
+I/RemoteProvisioningService( 3863): Attested: 6
+I/RemoteProvisioningService( 3863): Unassigned: 5
+I/RemoteProvisioningService( 3863): Expiring: 0
+I/RemoteProvisioningService.KeyPoolStats( 3863): Sufficient keys are available, no CSR needed.
+I/RemoteProvisioningService( 3863): No provisioning needed.
+I/RemoteProvisioningService( 3863): Notify key generated ping for secLevel: 1
+I/RemoteProvisioner( 3863): Pool status 6, 5, 0, 6
+I/RemoteProvisioningService( 3863): Pool status.
+I/RemoteProvisioningService( 3863): Total: 6
+I/RemoteProvisioningService( 3863): Attested: 6
+I/RemoteProvisioningService( 3863): Unassigned: 5
+I/RemoteProvisioningService( 3863): Expiring: 0
+I/RemoteProvisioningService.KeyPoolStats( 3863): Sufficient keys are available, no CSR needed.
+I/RemoteProvisioningService( 3863): No provisioning needed.
+I/AppsFilter(  460): interaction: PackageSetting{341534d za.co.dipixel.remote/10174} -> PackageSetting{11bc035 com.google.android.apps.messaging/10112} BLOCKED
+I/RemoteProvisioningService( 3863): Notify key generated ping for secLevel: 1
+I/RemoteProvisioner( 3863): Pool status 6, 5, 0, 6
+I/RemoteProvisioningService( 3863): Pool status.
+I/RemoteProvisioningService( 3863): Total: 6
+I/RemoteProvisioningService( 3863): Attested: 6
+I/RemoteProvisioningService( 3863): Unassigned: 5
+I/RemoteProvisioningService( 3863): Expiring: 0
+I/RemoteProvisioningService.KeyPoolStats( 3863): Sufficient keys are available, no CSR needed.
+I/RemoteProvisioningService( 3863): No provisioning needed.
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: postUpdateRcsAvailability, hint: NO_HINT
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: updateRcsAvailability, hint: NO_HINT
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: postUpdateRcsAvailability, hint: NO_HINT
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: updateRcsAvailability, hint: NO_HINT
+I/DynamiteModule( 1284): Considering local module com.google.android.gms.providerinstaller.dynamite:1 and remote module com.google.android.gms.providerinstaller.dynamite:0
+I/FontLog ( 1095): Package za.co.dipixel.remote has no metadata [CONTEXT service_id=132 ]
+I/BlockstoreStorage( 1284): Clearing Blockstore Data for package za.co.dipixel.remote [CONTEXT service_id=258 ]
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: updateRcsAvailabilityPostProcess, Get Updated RcsAvailability, RcsAvailability: DISABLED_VIA_GSERVICES, SimId: redacted-pii[20-chars]
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: updateRcsAvailabilityPostProcess, Get Updated RcsAvailability, RcsAvailability: DISABLED_VIA_GSERVICES, SimId: redacted-pii[20-chars]
+I/RemoteProvisioningService( 3863): Notify key generated ping for secLevel: 1
+I/RemoteProvisioner( 3863): Pool status 6, 5, 0, 6
+I/RemoteProvisioningService( 3863): Pool status.
+I/RemoteProvisioningService( 3863): Total: 6
+I/RemoteProvisioningService( 3863): Attested: 6
+I/RemoteProvisioningService( 3863): Unassigned: 5
+I/RemoteProvisioningService( 3863): Expiring: 0
+I/RemoteProvisioningService.KeyPoolStats( 3863): Sufficient keys are available, no CSR needed.
+I/RemoteProvisioningService( 3863): No provisioning needed.
+D/ProfileInstaller( 3864): Installing profile for za.co.dipixel.remote
+I/AppsFilter(  460): interaction: PackageSetting{341534d za.co.dipixel.remote/10174} -> PackageSetting{be3d932 com.google.android.settings.intelligence/10107} BLOCKED
+I/AiAiEcho( 1686): EchoSearch: AppFetcherImpl is initialized with [19] apps [time=293, reason=za.co.dipixel.remote is added]
+W/PeoplePU( 1284): Caused by: android.os.RemoteException: Remote stack trace:
+I/AppsFilter(  460): interaction: PackageSetting{341534d za.co.dipixel.remote/10174} -> PackageSetting{a70431a com.google.android.apps.messaging/10112} BLOCKED
+I/AppsFilter(  460): interaction: PackageSetting{341534d za.co.dipixel.remote/10174} -> PackageSetting{65aae4b com.google.android.apps.docs/10122} BLOCKED
+I/RemoteProvisioningService( 3863): Notify key generated ping for secLevel: 1
+I/RemoteProvisioner( 3863): Pool status 6, 5, 0, 6
+I/RemoteProvisioningService( 3863): Pool status.
+I/RemoteProvisioningService( 3863): Total: 6
+I/RemoteProvisioningService( 3863): Attested: 6
+I/RemoteProvisioningService( 3863): Unassigned: 5
+I/RemoteProvisioningService( 3863): Expiring: 0
+I/RemoteProvisioningService.KeyPoolStats( 3863): Sufficient keys are available, no CSR needed.
+I/RemoteProvisioningService( 3863): No provisioning needed.
+W/ProviderInstaller( 4167): Failed to load providerinstaller module: No acceptable module com.google.android.gms.providerinstaller.dynamite found. Local version is 0 and remote version is 0.
+D/nativeloader( 4167): Configuring classloader-namespace for other apk /system/framework/com.android.media.remotedisplay.jar. target_sdk_version=33, uses_libraries=ALL, library_path=/product/priv-app/PrebuiltGmsCore/lib/x86_64:/product/priv-app/PrebuiltGmsCore/PrebuiltGmsCore.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.google.android.gms
+W/err     ( 4167): Caused by: android.os.RemoteException: Remote stack trace:
+W/err     ( 4167): Caused by: android.os.RemoteException: Remote stack trace:
+I/DynamiteModule( 2987): Considering local module com.google.android.gms.googlecertificates:7 and remote module com.google.android.gms.googlecertificates:7
+I/AppsFilter(  460): interaction: PackageSetting{341534d za.co.dipixel.remote/10174} -> PackageSetting{46e4cb9 com.google.android.apps.docs/10122} BLOCKED
+I/DynamiteModule( 3075): Considering local module com.google.android.gms.cronet_dynamite:0 and remote module com.google.android.gms.cronet_dynamite:2411
+I/DynamiteModule( 3075): Selected remote version of com.google.android.gms.cronet_dynamite, version >= 2411
+I/RemoteProvisioningService( 3863): Notify key generated ping for secLevel: 1
+I/RemoteProvisioner( 3863): Pool status 6, 5, 0, 6
+I/RemoteProvisioningService( 3863): Pool status.
+I/RemoteProvisioningService( 3863): Total: 6
+I/RemoteProvisioningService( 3863): Attested: 6
+I/RemoteProvisioningService( 3863): Unassigned: 5
+I/RemoteProvisioningService( 3863): Expiring: 0
+I/RemoteProvisioningService.KeyPoolStats( 3863): Sufficient keys are available, no CSR needed.
+I/RemoteProvisioningService( 3863): No provisioning needed.
+W/ProviderInstaller( 4167): Failed to load providerinstaller module: No acceptable module com.google.android.gms.providerinstaller.dynamite found. Local version is 0 and remote version is 0.
+I/RemoteVvmTaskManager( 1020): Binding to ComponentInfo{com.google.android.dialer/com.android.voicemail.impl.DialerVisualVoicemailService}
+I/AppsFilter(  460): interaction: PackageSetting{341534d za.co.dipixel.remote/10174} -> PackageSetting{c3d2737 com.android.camera2/10143} BLOCKED
+I/AppsFilter(  460): interaction: PackageSetting{341534d za.co.dipixel.remote/10174} -> PackageSetting{41fd92b com.google.android.calendar/10123} BLOCKED
+I/RemoteProvisioningBootReceiver( 3863): Caught boot intent, waking up.
+I/RemoteProvisionerSettings( 3863): Setting ID
+D/ConnectivityService(  460): requestNetwork for uid/pid:10151/3863 activeRequest: null callbackRequest: 110 [NetworkRequest [ REQUEST id=111, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10151 RequestorUid: 10151 RequestorPkg: com.android.remoteprovisioner UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+D/WifiNetworkFactory(  460): got request NetworkRequest [ REQUEST id=111, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10151 RequestorUid: 10151 RequestorPkg: com.android.remoteprovisioner UnderlyingNetworks: Null] ]
+D/UntrustedWifiNetworkFactory(  460): got request NetworkRequest [ REQUEST id=111, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10151 RequestorUid: 10151 RequestorPkg: com.android.remoteprovisioner UnderlyingNetworks: Null] ]
+D/OemPaidWifiNetworkFactory(  460): got request NetworkRequest [ REQUEST id=111, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10151 RequestorUid: 10151 RequestorPkg: com.android.remoteprovisioner UnderlyingNetworks: Null] ]
+D/MultiInternetWifiNetworkFactory(  460): got request NetworkRequest [ REQUEST id=111, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10151 RequestorUid: 10151 RequestorPkg: com.android.remoteprovisioner UnderlyingNetworks: Null] ]
+I/WVCdm-DrmFactory(  308): [nullptr][com.android.remoteprovisioner] calling virtual ::ndk::ScopedAStatus wvdrm::hardware::drm::widevine::WVDrmFactory::createDrmPlugin(const aidl::android::hardware::drm::Uuid &, const std::string &, std::shared_ptr< ::aidl::android::hardware::drm::IDrmPlugin> *)
+I/RemoteProvisioningWV( 3863): Not a WV provisioning 4.0 device. No provisioning required.
+I/RemoteProvisioningService( 3863): Waking up; checking provisioning state.
+I/RemoteProvisioner( 3863): Pool status 6, 5, 0, 6
+I/RemoteProvisioningService( 3863): Pool status.
+I/RemoteProvisioningService( 3863): Total: 6
+I/RemoteProvisioningService( 3863): Attested: 6
+I/RemoteProvisioningService( 3863): Unassigned: 5
+I/RemoteProvisioningService( 3863): Expiring: 0
+I/RemoteProvisioningService.KeyPoolStats( 3863): Sufficient keys are available, no CSR needed.
+I/RemoteProvisioningService( 3863): No provisioning needed.
+I/WM-WorkerWrapper( 3863): Worker result SUCCESS for Work [ id=08747f58-1af1-4212-9ed1-c2015df35187, tags={ com.android.remoteprovisioner.PeriodicProvisioner } ]
+W/JobScheduler(  460): Job didn't exist in JobStore: 4fea5c5 #u0a151/0 com.android.remoteprovisioner/androidx.work.impl.background.systemjob.SystemJobService
+I/RemoteProvisioningService( 3863): Notify key generated ping for secLevel: 1
+I/RemoteProvisioner( 3863): Pool status 6, 5, 0, 6
+I/RemoteProvisioningService( 3863): Pool status.
+I/RemoteProvisioningService( 3863): Total: 6
+I/RemoteProvisioningService( 3863): Attested: 6
+I/RemoteProvisioningService( 3863): Unassigned: 5
+I/RemoteProvisioningService( 3863): Expiring: 0
+I/RemoteProvisioningService.KeyPoolStats( 3863): Sufficient keys are available, no CSR needed.
+I/RemoteProvisioningService( 3863): No provisioning needed.
+W/ProviderInstaller( 4167): Failed to load providerinstaller module: No acceptable module com.google.android.gms.providerinstaller.dynamite found. Local version is 0 and remote version is 0.
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: postUpdateRcsAvailability, hint: GSERVICE_UPDATE
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: updateRcsAvailability, hint: GSERVICE_UPDATE
+I/AppsFilter(  460): interaction: PackageSetting{341534d za.co.dipixel.remote/10174} -> PackageSetting{9868da com.android.remoteprovisioner/10151} BLOCKED
+D/MediaPlayerList(  990): Name of package changed: com.android.remoteprovisioner
+D/CarrierSvcBindHelper( 1020): onPackageModified: com.android.remoteprovisioner
+D/ImsResolver( 1020): maybeAddedImsService, packageName: com.android.remoteprovisioner
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: updateRcsAvailabilityPostProcess, Get Updated RcsAvailability, RcsAvailability: DISABLED_VIA_GSERVICES, SimId: redacted-pii[20-chars]
+I/RemoteProvisioningService( 3863): Notify key generated ping for secLevel: 1
+I/RemoteProvisioner( 3863): Pool status 6, 5, 0, 6
+I/RemoteProvisioningService( 3863): Pool status.
+I/RemoteProvisioningService( 3863): Total: 6
+I/RemoteProvisioningService( 3863): Attested: 6
+I/RemoteProvisioningService( 3863): Unassigned: 5
+I/RemoteProvisioningService( 3863): Expiring: 0
+I/RemoteProvisioningService.KeyPoolStats( 3863): Sufficient keys are available, no CSR needed.
+I/RemoteProvisioningService( 3863): No provisioning needed.
+I/DynamiteModule( 3075): Considering local module com.google.android.gms.providerinstaller.dynamite:0 and remote module com.google.android.gms.providerinstaller.dynamite:0
+W/ProviderInstaller( 3075): Failed to load providerinstaller module: No acceptable module com.google.android.gms.providerinstaller.dynamite found. Local version is 0 and remote version is 0.
+I/RemoteProvisioningService( 3863): Notify key generated ping for secLevel: 1
+I/RemoteProvisioner( 3863): Pool status 6, 5, 0, 6
+I/RemoteProvisioningService( 3863): Pool status.
+I/RemoteProvisioningService( 3863): Total: 6
+I/RemoteProvisioningService( 3863): Attested: 6
+I/RemoteProvisioningService( 3863): Unassigned: 5
+I/RemoteProvisioningService( 3863): Expiring: 0
+I/RemoteProvisioningService.KeyPoolStats( 3863): Sufficient keys are available, no CSR needed.
+I/RemoteProvisioningService( 3863): No provisioning needed.
+I/AppsFilter(  460): interaction: PackageSetting{341534d za.co.dipixel.remote/10174} -> PackageSetting{7b7109a com.google.android.youtube/10138} BLOCKED
+I/AppsFilter(  460): interaction: PackageSetting{341534d za.co.dipixel.remote/10174} -> PackageSetting{64ba908 com.google.android.apps.maps/10141} BLOCKED
+I/RemoteProvisioningService( 3863): Notify key generated ping for secLevel: 1
+I/RemoteProvisioner( 3863): Pool status 6, 5, 0, 6
+I/RemoteProvisioningService( 3863): Pool status.
+I/RemoteProvisioningService( 3863): Total: 6
+I/RemoteProvisioningService( 3863): Attested: 6
+I/RemoteProvisioningService( 3863): Unassigned: 5
+I/RemoteProvisioningService( 3863): Expiring: 0
+I/RemoteProvisioningService.KeyPoolStats( 3863): Sufficient keys are available, no CSR needed.
+I/RemoteProvisioningService( 3863): No provisioning needed.
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: postUpdateRcsAvailability, hint: BOOT_COMPLETE
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: updateRcsAvailability, hint: BOOT_COMPLETE
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: updateRcsAvailabilityPostProcess, Get Updated RcsAvailability, RcsAvailability: DISABLED_VIA_GSERVICES, SimId: redacted-pii[20-chars]
+I/AppsFilter(  460): interaction: PackageSetting{341534d za.co.dipixel.remote/10174} -> PackageSetting{9e47822 com.google.android.apps.messaging/10112} BLOCKED
+I/AppsFilter(  460): interaction: PackageSetting{341534d za.co.dipixel.remote/10174} -> PackageSetting{f2db2b3 com.google.android.apps.photos/10139} BLOCKED
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: postUpdateRcsAvailability, hint: GSERVICE_UPDATE
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: updateRcsAvailability, hint: GSERVICE_UPDATE
+I/AppsFilter(  460): interaction: PackageSetting{341534d za.co.dipixel.remote/10174} -> PackageSetting{324cc5b com.google.android.gm/10144} BLOCKED
+I/BugleRcs( 3075): RcsAvailabilityUpdaterRemote: updateRcsAvailabilityPostProcess, Get Updated RcsAvailability, RcsAvailability: DISABLED_VIA_GSERVICES, SimId: redacted-pii[20-chars]
+W/ProviderInstaller( 4917): Failed to load providerinstaller module: No acceptable module com.google.android.gms.providerinstaller.dynamite found. Local version is 0 and remote version is 0.
+D/nativeloader( 4917): Configuring classloader-namespace for other apk /system/framework/com.android.media.remotedisplay.jar. target_sdk_version=33, uses_libraries=ALL, library_path=/product/priv-app/PrebuiltGmsCore/lib/x86_64:/product/priv-app/PrebuiltGmsCore/PrebuiltGmsCore.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.google.android.gms
+I/AppsFilter(  460): interaction: PackageSetting{341534d za.co.dipixel.remote/10174} -> PackageSetting{c8f3a9 com.google.android.gm/10144} BLOCKED
+I/AppsFilter(  460): interaction: PackageSetting{341534d za.co.dipixel.remote/10174} -> PackageSetting{1fd8084 com.google.android.settings.intelligence/10107} BLOCKED
+I/AppsFilter(  460): interaction: PackageSetting{341534d za.co.dipixel.remote/10174} -> PackageSetting{30206d com.google.android.settings.intelligence/10107} BLOCKED
+I/AppsFilter(  460): interaction: PackageSetting{341534d za.co.dipixel.remote/10174} -> PackageSetting{10d5f5e com.google.android.gm/10144} BLOCKED
+I/AppsFilter(  460): interaction: PackageSetting{341534d za.co.dipixel.remote/10174} -> PackageSetting{6746f3f com.google.android.setupwizard/10116} BLOCKED
+I/AppsFilter(  460): interaction: PackageSetting{341534d za.co.dipixel.remote/10174} -> PackageSetting{332c00c com.google.android.settings.intelligence/10107} BLOCKED
+I/AppsFilter(  460): interaction: PackageSetting{341534d za.co.dipixel.remote/10174} -> PackageSetting{eebd78d com.google.android.projection.gearhead/10108} BLOCKED
+D/PrefCtrlListHelper( 1143): Could not find Context-only controller for pref: com.android.settings.notification.RemoteVolumeGroupController
+I/HibernationPolicy( 5071): android.cameraextensions=Thu Jan 01 00:00:00 UTC 1970, com.google.android.apps.wallpaper.nexus=Thu Jan 01 00:00:00 UTC 1970, com.android.localtransport=Mon Dec 14 07:33:49 UTC 2026, com.google.android.apps.nexuslauncher=Mon Dec 14 07:34:12 UTC 2026, com.google.android.nearby.halfsheet=Thu Jan 01 00:00:00 UTC 1970, com.android.carrierdefaultapp=Thu Jan 01 00:00:00 UTC 1970, com.android.theme.font.notoserifsource=Thu Jan 01 00:00:00 UTC 1970, com.android.proxyhandler=Thu Jan 01 00:00:00 UTC 1970, com.google.android.safetycenter.resources=Thu Jan 01 00:00:00 UTC 1970, com.android.internal.display.cutout.emulation.waterfall=Thu Jan 01 00:00:00 UTC 1970, com.android.intentresolver=Thu Jan 01 00:00:00 UTC 1970, com.google.android.connectivity.resources=Thu Jan 01 00:00:00 UTC 1970, com.android.providers.contacts.auto_generated_rro_product__=Thu Jan 01 00:00:00 UTC 1970, com.google.android.feedback=Thu Jan 01 00:00:00 UTC 1970, com.google.android.printservice.recommendation=Thu Jan 01 00:00:00 UTC 1970, com.android.managedprovisioning=Mon Dec 14 07:33:45 UTC 2026, com.android.soundpicker=Thu Jan 01 00:00:00 UTC 1970, com.google.android.documentsui=Mon Dec 14 07:34:19 UTC 2026, com.android.systemui.emulation.pixel_3a_xl=Thu Jan 01 00:00:00 UTC 1970, com.android.systemui.emulation.pixel_6_pro=Thu Jan 01 00:00:00 UTC 1970, com.android.systemui.emulation.pixel_7_pro=Thu Jan 01 00:00:00 UTC 1970, com.google.mainline.telemetry=Thu Jan 01 00:00:00 UTC 1970, com.google.android.systemui.gxoverlay=Thu Jan 01 00:00:00 UTC 1970, com.android.carrierconfig.auto_generated_rro_product__=Thu Jan 01 00:00:00 UTC 1970, com.android.emulator.multidisplay=Mon Dec 14 07:34:19 UTC 2026, com.android.providers.partnerbookmarks=Thu Jan 01 00:00:00 UTC 1970, com.android.wallpaper.livepicker=Thu Jan 01 00:00:00 UTC 1970, com.android.providers.telephony.auto_generated_rro_product__=Thu Jan 01 00:00:00 UTC 1970, com.android.phone.auto_generated_rro_vendor__=Thu Jan 01 00:00:00 UTC 1970, com.google.mainline.adservices=Thu Jan 01 00:00:00 UTC 1970, com.android.imsserviceentitlement=Thu Jan 01 00:00:00 UTC 1970, com.google.android.sdksetup=Mon Dec 14 07:33:48 UTC 2026, com.android.internal.emulation.pixel_2_xl=Thu Jan 01 00:00:00 UTC 1970, com.android.internal.emulation.pixel_3_xl=Thu Jan 01 00:00:00 UTC 1970, com.android.internal.emulation.pixel_4_xl=Thu Jan 01 00:00:00 UTC 1970, com.android.storagemanager=Thu Jan 01 00:00:00 UTC 1970, com.android.bookmarkprovider=Thu Jan 01 00:00:00 UTC 1970, com.google.android.overlay.pixelconfigcommon=Thu Jan 01 00:00:00 UTC 1970, com.android.settings=Mon Dec 14 07:34:18 UTC 2026, com.android.systemui.emulation.pixel_3a=Thu Jan 01 00:00:00 UTC 1970, com.android.systemui.emulation.pixel_4a=Thu Jan 01 00:00:00 UTC 1970, com.android.systemui.emulation.pixel_6a=Thu Jan 01 00:00:00 UTC 1970, com.google.android.settings.intelligence=Mon Dec 14 07:34:18 UTC 2026, com.google.android.uwb.resources=Thu Jan 01 00:00:00 UTC 1970, com.android.cts.ctsshim=Thu Jan 01 00:00:00 UTC 1970, com.google.android.wifi.resources=Thu Jan 01 00:00:00 UTC 1970, com.android.remoteprovisioner=Mon Dec 14 07:34:27 UTC 2026, com.google.android.wifi.dialog=Thu Jan 01 00:00:00 UTC 1970, com.android.vpndialogs=Thu Jan 01 00:00:00 UTC 1970, com.google.android.apps.wallpaper=Mon Dec 14 07:33:50 UTC 2026, com.google.android.odad=Thu Jan 01 00:00:00 UTC 1970, com.android.phone=Mon Dec 14 07:33:29 UTC 2026, com.android.shell=Thu Jan 01 00:00:00 UTC 1970, com.android.wallpaperbackup=Thu Jan 01 00:00:00 UTC 1970, com.android.providers.blockednumber=Mon Dec 14 07:33:46 UTC 2026, com.android.settings.auto_generated_rro_product__=Thu Jan 01 00:00:00 UTC 1970, com.android.providers.userdictionary=Thu Jan 01 00:00:00 UTC 1970, com.android.emergency=Thu Jan 01 00:00:00 UTC 1970, com.android.internal.systemui.navbar.gestural=Thu Jan 01 00:00:00 UTC 1970, za.co.dipixel.remote=Mon Dec 14 07:34:12 UTC 2026, com.android.location.fused=Mon Dec 14 07:33:28 UTC 2026, com.android.systemui=Mon Dec 14 07:
+W/RemoteCallableBase( 5134): Null cursor. Cannot add index data for Uri: content://com.android.traceur/settings/indexables_xml_res
+D/nativeloader( 5256): Configuring classloader-namespace for other apk /system/framework/com.android.media.remotedisplay.jar. target_sdk_version=33, uses_libraries=ALL, library_path=/product/priv-app/PrebuiltGmsCore/lib/x86_64:/product/priv-app/PrebuiltGmsCore/PrebuiltGmsCore.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.google.android.gms
+W/RemoteCallableBase( 5134): Null cursor. Cannot add index data for Uri: content://com.android.emergency/settings/indexables_xml_res
+W/RemoteCallableBase( 5134): Null cursor. Cannot add index data for Uri: content://com.android.emergency/settings/indexables_raw
+W/RemoteCallableBase( 5134): Null cursor. Cannot add index data for Uri: content://com.android.emergency/settings/non_indexables_key
+W/RemoteCallableBase( 5134): Null cursor. Cannot add index data for Uri: content://com.google.android.marvin.talkback.preference.search.TalkBackSearchIndexablesProvider/settings/indexables_xml_res
+W/RemoteCallableBase( 5134): Null cursor. Cannot add index data for Uri: content://com.google.android.marvin.talkback.preference.search.TalkBackSearchIndexablesProvider/settings/non_indexables_key
+I/DynamiteModule( 5256): Considering local module com.google.android.gms.providerinstaller.dynamite:1 and remote module com.google.android.gms.providerinstaller.dynamite:0
+I/DynamiteModule( 5256): Considering local module com.google.android.gms.googlecertificates:7 and remote module com.google.android.gms.googlecertificates:7
+W/RemoteCallableBase( 5134): Null cursor. Cannot add index data for Uri: content://com.google.android.gms.accountsettings.content/settings/indexables_xml_res

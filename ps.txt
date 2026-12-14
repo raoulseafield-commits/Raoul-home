@@ -1,0 +1,2 @@
+shell         3394     1 1653060 155048 do_sys_poll         0 S app_process
+u0_a80        3447   308 1453748 249100 0                   0 S za.co.dipixel.launcher
