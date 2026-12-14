@@ -49,17 +49,18 @@ import za.co.dipixel.launcher.data.Show
 import za.co.dipixel.launcher.data.TvApp
 import za.co.dipixel.launcher.data.Wallpapers
 
-private val sections = listOf("Profiles", "Apps", "AI agent", "Wallpaper", "Clock & weather", "Mi Remote", "System")
+private val sections = listOf("Wi-Fi", "Continue watching", "Apps", "AI agent", "Wallpaper", "Clock & weather", "Mi Remote", "System")
 
 @Composable
 fun SettingsScreen(config: Config, apps: List<TvApp>, onConfig: (Config) -> Unit) {
-    var section by remember { mutableIntStateOf(0) }
+    var section by remember { mutableIntStateOf(1) }
+    val ctx = LocalContext.current
     Row(Modifier.fillMaxSize().background(Color(0xFF0E0E12))) {
         // left rail
         Column(Modifier.width(280.dp).fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Settings", color = Palette.text, fontSize = 30.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 16.dp))
             sections.forEachIndexed { i, s ->
-                Tile(onClick = { section = i }, modifier = Modifier.fillMaxWidth().height(46.dp), corner = 12,
+                Tile(onClick = { if (i == 0) Apps.openWifi(ctx) else section = i }, modifier = Modifier.fillMaxWidth().height(46.dp), corner = 12,
                     container = if (i == section) Color.White else Color(0x14FFFFFF),
                     focusedContainer = if (i == section) Color.White else Color(0x33FFFFFF), focusedScale = 1.02f) {
                     Box(Modifier.fillMaxSize().padding(horizontal = 14.dp), contentAlignment = Alignment.CenterStart) {
@@ -71,12 +72,12 @@ fun SettingsScreen(config: Config, apps: List<TvApp>, onConfig: (Config) -> Unit
         // content
         Box(Modifier.fillMaxSize().padding(end = 48.dp, top = 32.dp, bottom = 32.dp)) {
             when (section) {
-                0 -> ProfilesSection(config, apps, onConfig)
-                1 -> AppsSection(config, apps, onConfig)
-                2 -> AgentSection(apps)
-                3 -> WallpapersSection(config, onConfig)
-                4 -> ClockSection(config, onConfig)
-                5 -> PhoneRemoteSection()
+                1 -> ProfilesSection(config, apps, onConfig)
+                2 -> AppsSection(config, apps, onConfig)
+                3 -> AgentSection(apps)
+                4 -> WallpapersSection(config, onConfig)
+                5 -> ClockSection(config, onConfig)
+                6 -> PhoneRemoteSection()
                 else -> SystemSection()
             }
         }
@@ -133,24 +134,16 @@ private fun CheckRow(label: String, checked: Boolean, onToggle: () -> Unit, sub:
 private fun ProfilesSection(config: Config, apps: List<TvApp>, onConfig: (Config) -> Unit) {
     LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 40.dp)) {
         item {
-            Text("Continue watching fills itself: anything you play for a minute, or start from Mi Remote, lands at the front for whoever is selected.",
+            Text("Continue watching fills itself: anything you play for a minute, or start from Mi Remote, lands at the front.",
                 color = Palette.textFaint, fontSize = 13.sp, modifier = Modifier.width(620.dp))
         }
         config.profiles.forEachIndexed { pi, profile ->
             item {
-                Spacer(Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Field(profile.name, "Profile ${pi + 1} name", { v ->
-                        onConfig(config.copy(profiles = config.profiles.mapIndexed { i, p -> if (i == pi) p.copy(name = v) else p }))
-                    }, Modifier.width(300.dp))
-                    Spacer(Modifier.width(14.dp))
-                    Text(if (profile.shows.isEmpty()) "Nothing watched yet" else "${profile.shows.size} in Continue watching",
-                        color = Palette.textFaint, fontSize = 13.sp)
-                }
+                Text(if (profile.shows.isEmpty()) "Nothing watched yet" else "${profile.shows.size} in Continue watching", color = Palette.textFaint, fontSize = 13.sp)
             }
             item {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(start = 12.dp)) {
-                    Text("Netflix / DStv profile", color = Palette.textDim, fontSize = 14.sp, modifier = Modifier.width(190.dp))
+                    Text("Netflix / DStv profile to open", color = Palette.textDim, fontSize = 14.sp, modifier = Modifier.width(190.dp))
                     (0 until 5).forEach { slot ->
                         val sel = profile.appProfile == slot
                         Tile(onClick = { onConfig(config.copy(profiles = config.profiles.mapIndexed { i, p -> if (i == pi) p.copy(appProfile = slot) else p })) },

@@ -113,11 +113,16 @@ data class Config(
         fun fromJson(o: JSONObject): Config {
             val d = Config()
             val pArr = o.optJSONArray("profiles")
-            val profiles = if (pArr == null || pArr.length() == 0) d.profiles
+            val loaded = if (pArr == null || pArr.length() == 0) d.profiles
             else (0 until pArr.length()).map { Profile.fromJson(pArr.getJSONObject(it)) }
+            // profiles were removed: everything lives in one list (the selected person's shows first)
+            val act = o.optInt("activeProfile", 0).coerceIn(0, loaded.lastIndex)
+            val merged = (loaded[act].shows + loaded.filterIndexed { i, _ -> i != act }.flatMap { it.shows })
+                .distinctBy { it.title.lowercase().removePrefix("the ").replace(Regex("[^a-z0-9]"), "") }.take(12)
+            val profiles = listOf(Profile("Home", merged, loaded[act].appProfile))
             return Config(
                 profiles = profiles,
-                activeProfile = o.optInt("activeProfile", 0).coerceIn(0, profiles.lastIndex),
+                activeProfile = 0,
                 favouriteApps = o.optJSONArray("favouriteApps").toStringList(),
                 wallpapers = (o.optJSONArray("wallpapers")?.toStringList() ?: d.wallpapers).filter { it in Wallpapers.ALL }.ifEmpty { d.wallpapers },
                 wallpaperIntervalSec = o.optInt("wallpaperIntervalSec", d.wallpaperIntervalSec),

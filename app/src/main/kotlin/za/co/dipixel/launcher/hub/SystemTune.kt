@@ -92,6 +92,7 @@ object SystemTune {
             append("settings put global hdmi_control_auto_wakeup_enabled ${if (follow) 1 else 0}; ")
             append("cmd hdmi_control cec_setting set hdmi_cec_enabled 1 >/dev/null 2>&1; ")
             append("cmd hdmi_control cec_setting set power_control_mode to_tv >/dev/null 2>&1; ")
+            append("cmd hdmi_control cec_setting set volume_control_enabled 1 >/dev/null 2>&1; ")
             // stops the box going back to sleep when the TV is switched on with its own remote
             append("cmd hdmi_control cec_setting set power_state_change_on_active_source_lost none >/dev/null 2>&1; ")
         })
@@ -99,6 +100,7 @@ object SystemTune {
 
     /** Box just woke up: turn the TV on and switch it to the box (One Touch Play). */
     fun wakeTv(context: Context) {
+        Hub.boxVolumeFull(context)
         if (!ConfigStore.load(context).tvFollowsBox) return
         Thread {
             for (attempt in 0 until 2) {

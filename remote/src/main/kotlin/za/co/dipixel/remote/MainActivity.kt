@@ -676,23 +676,6 @@ class MainActivity : ComponentActivity() {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
             if (!reachable) Text("Can't reach Mi TV right now. Check the TV is on and on the same Wi-Fi.", color = Color(0xFFF2C94C), fontSize = 13.sp)
 
-            // who's watching
-            SectionLabel("WHO'S WATCHING")
-            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                tv.profiles.forEachIndexed { i, name ->
-                    val sel = i == tv.active
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable { scope.launch { hub.profile(i); refreshState() } }) {
-                        Box(
-                            Modifier.size(if (sel) 62.dp else 54.dp).clip(RoundedCornerShape(16.dp))
-                                .background(profileColors[i % profileColors.size].copy(alpha = if (sel) 1f else 0.5f))
-                                .border(if (sel) 2.dp else 0.dp, Color.White, RoundedCornerShape(16.dp)),
-                            contentAlignment = Alignment.Center
-                        ) { Text(name.take(1).uppercase(), color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold) }
-                        Text(name, color = if (sel) Color.White else Faint, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
-                    }
-                }
-            }
-
             SectionLabel("CONTINUE WATCHING")
             if (tv.shows.isEmpty()) Text("Nothing yet. Use Search to find a show or movie and add it.", color = Faint, fontSize = 13.sp)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -726,7 +709,7 @@ class MainActivity : ComponentActivity() {
             AlertDialog(
                 onDismissRequest = { confirmRemove = -1 },
                 title = { Text("Remove ${s?.title ?: ""}?") },
-                text = { Text("It comes off Continue watching for ${tv.profiles.getOrNull(tv.active) ?: "this profile"}.") },
+                text = { Text("It comes off Continue watching on the TV.") },
                 confirmButton = { TextButton(onClick = { val i = confirmRemove; confirmRemove = -1; scope.launch { hub.removeShow(tv.active, i); refreshState() } }) { Text("Remove") } },
                 dismissButton = { TextButton(onClick = { confirmRemove = -1 }) { Text("Cancel") } }
             )

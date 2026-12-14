@@ -159,7 +159,6 @@ fun HomeScreen(
 
         // ---------- top bar ----------
         Row(Modifier.fillMaxWidth().padding(start = 40.dp, end = 40.dp, top = 26.dp), verticalAlignment = Alignment.CenterVertically) {
-            ProfileToggle(config, onConfig)
             Spacer(Modifier.weight(1f))
             if (config.sleepAt > 0L) {
                 val mins = ((config.sleepAt - System.currentTimeMillis()) / 60_000L).coerceAtLeast(0)
@@ -530,7 +529,7 @@ private fun NightMenu(config: Config, onClose: () -> Unit, onSleep: (Int) -> Uni
 }
 
 @Composable
-private fun MenuRow(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun MenuRow(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Tile(onClick = onClick, modifier = modifier.fillMaxWidth().height(40.dp), corner = 10, container = Color(0x14FFFFFF), focusedScale = 1.02f) {
         Box(Modifier.fillMaxSize().padding(horizontal = 12.dp), contentAlignment = Alignment.CenterStart) {
             Text(label, color = Palette.text, fontSize = 15.sp, fontFamily = UiFont)

@@ -56,6 +56,7 @@ class HubService : Service() {
             SystemTune.applyAssistantIfChanged(ctx)
         }.start()
         SystemTune.registerWake(applicationContext)
+        Hub.boxVolumeFull(applicationContext)
         registerAppChanges()
         za.co.dipixel.launcher.art.ArtRepo.refreshIfDue(applicationContext)
     }

@@ -92,6 +92,18 @@ object Apps {
         }
     }
 
+    /** Straight to the Wi-Fi list. */
+    fun openWifi(context: Context) {
+        val tries = listOf(
+            Intent(Settings.ACTION_WIFI_SETTINGS),
+            Intent().setClassName("com.android.tv.settings", "com.android.tv.settings.connectivity.NetworkActivity"),
+            Intent("android.settings.NETWORK_AND_INTERNET_SETTINGS"),
+            Intent(Settings.ACTION_WIRELESS_SETTINGS)
+        )
+        for (i in tries) try { context.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return } catch (e: Exception) { }
+        openSystemSettings(context)
+    }
+
     fun openHomeChooser(context: Context) {
         val intent = Intent(Settings.ACTION_HOME_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         try { context.startActivity(intent) } catch (e: Exception) { openSystemSettings(context) }

@@ -134,35 +134,14 @@ class Ambient(private val context: Context, private val withRadio: Boolean) {
     // When the box sends fixed volume over HDMI (TV controls the level), step 2 alone keeps it soft.
 
     private val audio = context.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
-    private var savedVolume = -1
-    private var setVolume = -1
     private var gain = 0.25f
 
-    private fun levelGain(level: Int) = when (level) { 1 -> 0.12f; 3 -> 0.4f; else -> 0.22f }
+    private fun levelGain(level: Int) = when (level) { 1 -> 0.3f; 3 -> 1.0f; else -> 0.6f }
 
-    private fun duckVolume() {
-        try {
-            if (audio.isVolumeFixed) return
-            val stream = android.media.AudioManager.STREAM_MUSIC
-            val max = audio.getStreamMaxVolume(stream)
-            val cur = audio.getStreamVolume(stream)
-            val target = minOf(cur, kotlin.math.ceil(max * 0.4).toInt())
-            if (target < cur) {
-                savedVolume = cur; setVolume = target
-                audio.setStreamVolume(stream, target, 0)
-            }
-        } catch (e: Exception) { }
-    }
-
-    private fun restoreVolume() {
-        try {
-            if (savedVolume < 0) return
-            val stream = android.media.AudioManager.STREAM_MUSIC
-            // only put it back if nobody changed the volume while the art was playing
-            if (audio.getStreamVolume(stream) == setVolume) audio.setStreamVolume(stream, savedVolume, 0)
-        } catch (e: Exception) { }
-        savedVolume = -1; setVolume = -1
-    }
+    // The box always plays at full: the TV's own volume (the one every remote changes) is the only volume.
+    // The lofi radio is made gentler inside the player only, so nothing else is affected.
+    private fun duckVolume() { za.co.dipixel.launcher.hub.Hub.boxVolumeFull(context) }
+    private fun restoreVolume() { za.co.dipixel.launcher.hub.Hub.boxVolumeFull(context) }
 
     private fun fadeIn(p: ExoPlayer) {
         p.volume = 0f

@@ -56,6 +56,17 @@ object Hub {
         "apps" to KeyEvent.KEYCODE_ALL_APPS
     )
 
+    /** The box itself always plays at full volume and unmuted; the TV volume is the only control. */
+    fun boxVolumeFull(context: Context) {
+        try {
+            val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            if (audio.isVolumeFixed) return
+            val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+            if (audio.isStreamMute(AudioManager.STREAM_MUSIC)) audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_UNMUTE, 0)
+            if (audio.getStreamVolume(AudioManager.STREAM_MUSIC) != max) audio.setStreamVolume(AudioManager.STREAM_MUSIC, max, 0)
+        } catch (e: Exception) { }
+    }
+
     fun keyCode(name: String): Int? = keyNames[name.lowercase()] ?: name.toIntOrNull()
 
     /** Press a key on the TV. Volume and media go straight to the audio system (instant, no adb). */
@@ -63,12 +74,11 @@ object Hub {
         val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         when (code) {
             KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent.KEYCODE_VOLUME_MUTE -> {
-                val dir = when (code) {
-                    KeyEvent.KEYCODE_VOLUME_UP -> AudioManager.ADJUST_RAISE
-                    KeyEvent.KEYCODE_VOLUME_DOWN -> AudioManager.ADJUST_LOWER
-                    else -> AudioManager.ADJUST_TOGGLE_MUTE
-                }
-                repeat(times.coerceIn(1, 10)) { audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, dir, AudioManager.FLAG_SHOW_UI) }
+                // One volume only: the key goes out as a real remote key, which the box passes to the TV over HDMI.
+                // The box's own level is put straight back to full so it can never end up quiet.
+                val sent = Injector.key(context, code, times)
+                if (!sent) Thread { Shell.key(context, code, times) }.start()
+                android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ boxVolumeFull(context) }, 400)
                 return true
             }
             KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_MEDIA_PLAY, KeyEvent.KEYCODE_MEDIA_PAUSE,
