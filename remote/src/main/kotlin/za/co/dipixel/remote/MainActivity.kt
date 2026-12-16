@@ -891,12 +891,15 @@ class MainActivity : ComponentActivity() {
             SectionLabel("CONNECTION")
             var diag by remember { mutableStateOf("Checking the TV...") }
             LaunchedEffect(Unit) {
-                val d = hub.diag()
-                diag = when {
-                    d == null -> "Can't reach Mi TV"
-                    d.optBoolean("injector") -> "Buttons: instant mode is on"
-                    d.optBoolean("adb") -> "Buttons: slow mode (instant mode is starting: ${d.optString("injectorStart")})"
-                    else -> "Buttons: basic mode. On the TV press Allow on the \"Allow USB debugging\" box (tick Always allow)"
+                while (true) {   // live: re-read every few seconds while this tab is open
+                    val d = hub.diag()
+                    diag = when {
+                        d == null -> "Can't reach Mi TV"
+                        d.optBoolean("injector") -> "Buttons: instant mode is on"
+                        d.optBoolean("adb") -> "Buttons: slow mode (instant mode is starting: ${d.optString("injectorStart")})"
+                        else -> "Buttons: basic mode. On the TV press Allow on the \"Allow USB debugging\" box (tick Always allow)"
+                    }
+                    delay(5000)
                 }
             }
             Text(diag, color = Dim, fontSize = 13.sp)

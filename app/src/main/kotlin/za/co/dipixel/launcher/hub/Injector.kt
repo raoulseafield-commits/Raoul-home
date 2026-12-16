@@ -47,8 +47,11 @@ object Injector {
             val fresh = alive.isBlank() || System.currentTimeMillis() - launchedAt > 240_000
             if (fresh) {
                 launchedAt = System.currentTimeMillis()
-                val cmd = "pkill -f '$pattern'; sleep 0.3; (CLASSPATH=${Shell.quote(apk)} setsid nohup app_process /system/bin $main </dev/null >$LOG 2>&1 &) ; exit 0"
-                Shell.runDetached(context, cmd)
+                // Two separate commands on purpose. In one command line, pkill -f would also match the shell
+                // running it (that line contains the helper's name) and kill it before the helper ever started.
+                Shell.run(context, "pkill -f '$pattern'; rm -f $LOG")
+                Thread.sleep(300)
+                Shell.runDetached(context, "(CLASSPATH=${Shell.quote(apk)} setsid nohup app_process /system/bin $main </dev/null >$LOG 2>&1 &) ; exit 0")
             }
             for (i in 0 until 100) {   // up to 20 s per look
                 Thread.sleep(200)
