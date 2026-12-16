@@ -19,6 +19,17 @@ object Updater {
     val VERSION = "v" + BuildConfig.VERSION_NAME
     @Volatile var status = "Mi TV $VERSION"
         private set
+    private fun prefs(c: Context) = c.getSharedPreferences("updater", Context.MODE_PRIVATE)
+
+    /** Called when Mi TV starts: if the last update did not take, say so instead of staying silent. */
+    fun onStart(context: Context) {
+        val p = prefs(context); val tried = p.getString("trying", "") ?: ""
+        if (tried.isBlank()) return
+        status = if (tried == VERSION) "Updated to $VERSION"
+        else (p.getString("lastError", "")?.ifBlank { null } ?: "The update to $tried did not install. The box is probably too full: uninstall an app you don't use, then try again.")
+        p.edit().remove("trying").apply()
+    }
+
     @Volatile var busy = false
         private set
 
@@ -56,19 +67,20 @@ object Updater {
                 } }
                 if (file.length() < 5_000_000) { status = "The download didn't finish. Try again."; return@Thread }
                 status = "Installing $newest..."
-                if (!Shell.push(context, file, TMP)) { status = "Couldn't hand the update to the TV. The box may be full."; return@Thread }
-                file.delete()
                 val pkg = context.packageName
-                // runs on the box itself, so it carries on while Mi TV is replaced, then opens Mi TV again
-                val script = "pm install -r -g $TMP > /data/local/tmp/mitv_update.log 2>&1; rm -f $TMP; " +
-                    "am start -n $pkg/.MainActivity; sleep 6; am start -n $pkg/.MainActivity"
-                // setsid: its own session, so it is not stopped when Mi TV (and its connection) is replaced mid-install
-                Shell.runDetached(context, "(setsid nohup sh -c '$script' </dev/null >/dev/null 2>&1 &) ; exit 0")
+                prefs(context).edit().putString("trying", newest).apply()
+                // a helper on the box itself that reopens Mi TV after it has been replaced
+                Shell.runDetached(context, "(setsid nohup sh -c 'for i in 1 2 3 4 5 6; do sleep 20; am start -n $pkg/.MainActivity; done' </dev/null >/dev/null 2>&1 &) ; exit 0")
                 status = "Installing $newest. Mi TV restarts in a minute or two."
-                Thread.sleep(240_000)
-                // still here after four minutes: the install did not replace us
-                val log = Shell.run(context, "cat /data/local/tmp/mitv_update.log")?.trim()?.take(120) ?: ""
-                status = if (log.contains("space", true)) "The box is full. Uninstall an app you don't use, then try again." else "Update didn't install. $log"
+                val err = Shell.install(context, file)     // Mi TV is normally replaced during this call
+                file.delete()
+                val free = Shell.run(context, "df -h /data | tail -1")?.trim()?.split(Regex("\\s+"))?.getOrNull(3) ?: "?"
+                status = when {
+                    err == null -> "Installed $newest. Restarting..."
+                    err.contains("space", true) || err.contains("STORAGE", true) -> "The box is too full to update (free: $free). Uninstall an app you don't use (All apps, hold OK), then try again."
+                    else -> "Update didn't install: ${err.take(140)}"
+                }
+                prefs(context).edit().putString("lastError", if (err == null) "" else status).apply()
             } catch (e: Exception) {
                 status = "Update failed: ${e.message ?: "unknown"}"
             } finally { busy = false }

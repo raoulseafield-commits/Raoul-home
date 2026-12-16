@@ -64,6 +64,15 @@ object Shell {
         try { d.push(file, remotePath); true } finally { try { d.close() } catch (_: Throwable) {} }
     } catch (e: Throwable) { false }
 
+    /**
+     * Install an APK by streaming it straight into Android's installer (no second copy on the box,
+     * so it needs far less free space). Returns null on success, or the reason it failed.
+     */
+    fun install(context: Context, file: File): String? = try {
+        val d = connect(context)
+        try { d.install(file, "-r", "-g"); null } finally { try { d.close() } catch (_: Throwable) {} }
+    } catch (e: Throwable) { e.message ?: "install failed" }
+
     /** Wrap a value for the device shell. */
     fun quote(s: String): String = "'" + s.replace("'", "'\\''") + "'"
 
