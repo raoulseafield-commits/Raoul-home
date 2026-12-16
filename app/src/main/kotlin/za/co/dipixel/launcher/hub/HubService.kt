@@ -136,5 +136,9 @@ class HubService : Service() {
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         HubService.start(context)
+        // after an update, bring the home screen back by itself
+        if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) try {
+            context.startActivity(Intent(context, za.co.dipixel.launcher.MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (e: Exception) { }
     }
 }

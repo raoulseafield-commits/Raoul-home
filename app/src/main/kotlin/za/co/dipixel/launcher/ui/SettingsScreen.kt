@@ -340,7 +340,7 @@ private fun SystemSection() {
             var st by remember { mutableStateOf(za.co.dipixel.launcher.hub.Updater.status) }
             androidx.compose.runtime.LaunchedEffect(Unit) { while (true) { st = za.co.dipixel.launcher.hub.Updater.status; kotlinx.coroutines.delay(700) } }
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ActionButton("Update Mi TV", { za.co.dipixel.launcher.hub.Updater.run(context.applicationContext) }, Modifier.width(360.dp), primary = true)
+                ActionButton("Update Mi TV  (${za.co.dipixel.launcher.hub.Updater.VERSION})", { za.co.dipixel.launcher.hub.Updater.run(context.applicationContext) }, Modifier.width(360.dp), primary = true)
                 Text(st, color = Palette.textDim, fontSize = 13.sp)
             }
         }

@@ -12,8 +12,9 @@ android {
         applicationId = "za.co.dipixel.remote"
         minSdk = 26
         targetSdk = 34
-        versionCode = 2
-        versionName = "2.0"
+        val build = (System.getenv("GITHUB_RUN_NUMBER") ?: "0").toInt() + 150
+        versionCode = build
+        versionName = "1.$build"
     }
 
     signingConfigs {
