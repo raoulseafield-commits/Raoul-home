@@ -25,6 +25,7 @@ object Injector {
         private set
     @Volatile var lastStart = 0L
         private set
+    @Volatile private var launchedAt = 0L
     @Volatile var lastStartResult = "not started"
         private set
 
@@ -39,14 +40,24 @@ object Injector {
             val main = InjectorMain::class.java.name
             // [M] stops pkill matching this very shell command
             val pattern = main.replace("InjectorMain", "Injector[M]ain")
-            val cmd = "pkill -f '$pattern'; sleep 0.3; (CLASSPATH=${Shell.quote(apk)} setsid nohup app_process /system/bin $main </dev/null >$LOG 2>&1 &) ; exit 0"
-            if (Shell.run(context, "echo ok") == null) { lastStartResult = "adb not approved on the TV yet"; return false }
-            Shell.runDetached(context, cmd)
-            for (i in 0 until 100) {   // up to 20 s: the box is slow right after an update
-                Thread.sleep(200)
-                if (connect()) { lastStartResult = "running"; return true }
+            // If a helper is already starting (slow on this box right after an update), leave it alone:
+            // killing and restarting it every 30 s would mean it never finishes starting.
+            val alive = Shell.run(context, "pgrep -f '$pattern'")?.trim().orEmpty()
+            if (Shell.lastOk.not()) { lastStartResult = "adb not approved on the TV yet"; return false }
+            val fresh = alive.isBlank() || System.currentTimeMillis() - launchedAt > 240_000
+            if (fresh) {
+                launchedAt = System.currentTimeMillis()
+                val cmd = "pkill -f '$pattern'; sleep 0.3; (CLASSPATH=${Shell.quote(apk)} setsid nohup app_process /system/bin $main </dev/null >$LOG 2>&1 &) ; exit 0"
+                Shell.runDetached(context, cmd)
             }
-            lastStartResult = "started but not answering"
+            for (i in 0 until 100) {   // up to 20 s per look
+                Thread.sleep(200)
+                if (connect()) { lastStartResult = "running (took ${(System.currentTimeMillis() - launchedAt) / 1000} s)"; return true }
+            }
+            val pid = Shell.run(context, "pgrep -f '$pattern'")?.trim()?.replace("\n", ",").orEmpty()
+            val log = Shell.run(context, "tail -c 240 $LOG 2>&1")?.trim()?.replace("\n", " / ").orEmpty()
+            val free = Shell.run(context, "df -h /data | tail -1")?.trim()?.split(Regex("\\s+"))?.getOrNull(3) ?: "?"
+            lastStartResult = "waiting ${(System.currentTimeMillis() - launchedAt) / 1000} s. helper ${if (pid.isBlank()) "NOT running" else "running pid $pid"}. log: ${log.ifBlank { "empty" }}. free space $free"
             return false
         }
     }
