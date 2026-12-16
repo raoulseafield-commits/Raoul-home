@@ -116,7 +116,7 @@ class Ambient(private val context: Context, private val withRadio: Boolean) {
         }.start()
         ArtRepo.refreshIfDue(context)
         showNext(transition = false)
-        if (withRadio) startRadio()
+        if (withRadio) watchOtherMusic(first = true)
     }
 
     fun stop() {
@@ -168,12 +168,17 @@ class Ambient(private val context: Context, private val withRadio: Boolean) {
         android.view.KeyEvent.KEYCODE_DPAD_CENTER, android.view.KeyEvent.KEYCODE_ENTER,
         android.view.KeyEvent.KEYCODE_DPAD_RIGHT, android.view.KeyEvent.KEYCODE_MEDIA_NEXT -> { skip(); true }
         android.view.KeyEvent.KEYCODE_DPAD_LEFT, android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS -> { previous(); true }
-        android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> { player?.let { if (it.isPlaying) it.pause() else it.play() }; true }
+        android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> { val p = player; if (p != null) { if (p.isPlaying) p.pause() else p.play(); true } else false }
         android.view.KeyEvent.KEYCODE_VOLUME_UP, android.view.KeyEvent.KEYCODE_VOLUME_DOWN, android.view.KeyEvent.KEYCODE_VOLUME_MUTE -> false
         else -> false
     }
 
-    fun skip() { showNext(transition = true); if (withRadio) nextStation() }
+    fun skip() {
+        showNext(transition = true)
+        val other = otherPlayer()
+        if (other != null) try { other.transportControls.skipToNext() } catch (e: Exception) { }   // next song in Spotify
+        else if (withRadio) nextStation()
+    }
 
     private fun previous() {
         if (history.size < 2) return
@@ -249,6 +254,43 @@ class Ambient(private val context: Context, private val withRadio: Boolean) {
         while (bounds.outWidth / (sample * 2) >= 1920) sample *= 2
         val opts = BitmapFactory.Options().apply { inSampleSize = sample; inPreferredConfig = Bitmap.Config.RGB_565 }
         return open().use { BitmapFactory.decodeStream(it, null, opts) }
+    }
+
+    // ---------------- your own music comes first ----------------
+    // If Spotify (or any other app) is already playing, the lofi radio stays off and the art simply
+    // runs over your music. If your music stops for a while the radio comes in; if you start music
+    // while the radio is on, the radio steps aside.
+
+    private var otherName = ""
+    private var quietSince = 0L
+
+    /** The other app that is playing right now, if any. */
+    private fun otherPlayer(): android.media.session.MediaController? = try {
+        context.getSystemService(android.media.session.MediaSessionManager::class.java)
+            .getActiveSessions(android.content.ComponentName(context, za.co.dipixel.launcher.watch.WatchListener::class.java))
+            .firstOrNull { c ->
+                c.packageName != context.packageName &&
+                    c.playbackState?.state.let { it == android.media.session.PlaybackState.STATE_PLAYING || it == android.media.session.PlaybackState.STATE_BUFFERING }
+            }
+    } catch (e: Exception) { null }
+
+    private fun watchOtherMusic(first: Boolean) {
+        val other = otherPlayer()
+        // before our radio has started, "any sound at all" also counts (apps without a media session)
+        val busy = other != null || (player == null && first && audio.isMusicActive)
+        if (busy) {
+            quietSince = 0L
+            if (player != null) { bars?.release(); player?.release(); player = null; if (live === this) live = null }
+            val name = other?.let { c -> try { context.packageManager.getApplicationLabel(context.packageManager.getApplicationInfo(c.packageName, 0)).toString() } catch (e: Exception) { "" } } ?: ""
+            if (name != otherName || first) { otherName = name; song.text = if (name.isBlank()) "your music" else name.lowercase() }
+            bars?.setPlaying(true)
+        } else if (player == null) {
+            val now = System.currentTimeMillis()
+            if (first) startRadio()
+            else if (quietSince == 0L) { quietSince = now; bars?.setPlaying(false) }
+            else if (now - quietSince > 20_000) { quietSince = 0L; otherName = ""; song.text = "lofi radio"; startRadio() }   // paused for 20 s: radio takes over
+        }
+        handler.postDelayed({ watchOtherMusic(first = false) }, 3000)
     }
 
     // ---------------- lofi radio ----------------
