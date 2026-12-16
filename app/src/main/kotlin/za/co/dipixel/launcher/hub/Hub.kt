@@ -257,7 +257,7 @@ class HubServer(private val context: Context) : NanoHTTPD(Hub.PORT) {
             "/update/status" -> json(Updater.state())
             "/diag" -> json(JSONObject().put("ok", true)
                 .put("adb", Shell.run(context, "echo ok")?.trim() == "ok")
-                .put("injector", Injector.running)
+                .put("injector", Injector.check(context))
                 .put("injectorStart", Injector.lastStartResult)
                 .put("autoplay", JSONArray(Autoplay.trace))
                 .put("tune", SystemTune.lastResult)

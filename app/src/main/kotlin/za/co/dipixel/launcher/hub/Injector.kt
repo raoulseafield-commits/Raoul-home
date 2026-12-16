@@ -42,7 +42,7 @@ object Injector {
             val cmd = "pkill -f '$pattern'; sleep 0.3; (CLASSPATH=${Shell.quote(apk)} setsid nohup app_process /system/bin $main </dev/null >$LOG 2>&1 &) ; exit 0"
             if (Shell.run(context, "echo ok") == null) { lastStartResult = "adb not approved on the TV yet"; return false }
             Shell.runDetached(context, cmd)
-            for (i in 0 until 25) {
+            for (i in 0 until 100) {   // up to 20 s: the box is slow right after an update
                 Thread.sleep(200)
                 if (connect()) { lastStartResult = "running"; return true }
             }
@@ -50,6 +50,9 @@ object Injector {
             return false
         }
     }
+
+    /** Fresh check for the status line: is it up right now? Starts it in the background if not. */
+    fun check(context: Context): Boolean { if (connect()) return true; startInBackground(context); return false }
 
     private fun startInBackground(context: Context) {
         if (System.currentTimeMillis() - lastStart < 30_000) return

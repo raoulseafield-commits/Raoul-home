@@ -868,12 +868,25 @@ class MainActivity : ComponentActivity() {
 
             SectionLabel("UPDATE")
             var upd by remember { mutableStateOf("") }
+            var tvVersion by remember { mutableStateOf("") }
             var polling by remember { mutableStateOf(false) }
-            LaunchedEffect(polling) { while (polling) { hub.updateStatus()?.let { upd = it.optString("status") }; delay(1500) } }
+            // the installed version is always shown; while an update runs it refreshes quickly
+            LaunchedEffect(polling) {
+                while (true) {
+                    hub.updateStatus()?.let { r ->
+                        r.optString("version").let { v -> if (v.isNotBlank()) tvVersion = if (v.startsWith("v")) v else "build $v" }
+                        if (polling) upd = r.optString("status")
+                        if (polling && !r.optBoolean("busy") && upd.startsWith("Up to date")) polling = false
+                    }
+                    delay(if (polling) 1500 else 6000)
+                }
+            }
             Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Accent).clickable { polling = true; scope.launch { hub.update()?.let { upd = it.optString("status") } } }.padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
                 Text("Update Mi TV", color = Color(0xFF1A1020), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             }
+            Text("Installed on the TV: " + tvVersion.ifBlank { "checking..." }, color = Color.White, fontSize = 14.sp)
             if (upd.isNotBlank()) Text(upd, color = Dim, fontSize = 13.sp)
+            Text("Mi Remote v" + BuildConfig.VERSION_NAME, color = Faint, fontSize = 12.sp)
 
             SectionLabel("CONNECTION")
             var diag by remember { mutableStateOf("Checking the TV...") }
