@@ -91,7 +91,7 @@ fun AllAppsScreen(config: Config, apps: List<TvApp>, onConfig: (Config) -> Unit)
         val current = favouriteApps(config, apps).map { it.packageName }
         val pinned = app.packageName in current
         val removable = app.packageName != context.packageName && app.packageName !in PROTECTED
-        Box(Modifier.fillMaxSize().background(Color(0xB3000000)), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize().then(holdGuard(app.packageName)).background(Color(0xB3000000)), contentAlignment = Alignment.Center) {
             Column(Modifier.width(340.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xF21C1C22)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(app.label, color = Palette.text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 6.dp, bottom = 4.dp))
                 if (!confirm) {

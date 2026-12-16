@@ -51,6 +51,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.nativeKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
@@ -528,6 +530,32 @@ private fun NightMenu(config: Config, onClose: () -> Unit, onSleep: (Int) -> Uni
     }
 }
 
+/**
+ * A menu opened by holding OK appears while OK is still held down. Without this, the still-held button
+ * (its repeats and its release) presses the first row of the menu straight away. The menu ignores OK
+ * until the button has been let go.
+ */
+@Composable
+internal fun holdGuard(key: Any?): Modifier {
+    val armed = remember(key) { booleanArrayOf(false) }
+    val last = remember(key) { longArrayOf(System.currentTimeMillis()) }
+    LaunchedEffect(key) {
+        while (!armed[0]) {
+            kotlinx.coroutines.delay(150)
+            if (System.currentTimeMillis() - last[0] > 450) armed[0] = true   // no OK activity: it was let go
+        }
+    }
+    return Modifier.onPreviewKeyEvent { e ->
+        val code = e.nativeKeyEvent.keyCode
+        val ok = code == android.view.KeyEvent.KEYCODE_DPAD_CENTER || code == android.view.KeyEvent.KEYCODE_ENTER || code == android.view.KeyEvent.KEYCODE_NUMPAD_ENTER
+        if (armed[0] || !ok) false else {
+            last[0] = System.currentTimeMillis()
+            if (e.nativeKeyEvent.action == android.view.KeyEvent.ACTION_UP) armed[0] = true
+            true
+        }
+    }
+}
+
 @Composable
 internal fun MenuRow(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Tile(onClick = onClick, modifier = modifier.fillMaxWidth().height(40.dp), corner = 10, container = Color(0x14FFFFFF), focusedScale = 1.02f) {
@@ -542,7 +570,7 @@ private fun AppMenu(app: TvApp, canLeft: Boolean, canRight: Boolean, onLeft: () 
     val focus = remember { FocusRequester() }
     LaunchedEffect(app.packageName) { try { focus.requestFocus() } catch (e: Exception) {} }
     Column(
-        Modifier.padding(bottom = 110.dp, end = 40.dp).width(260.dp).clip(RoundedCornerShape(20.dp)).background(Color(0xE6141418)).padding(14.dp),
+        Modifier.then(holdGuard(app.packageName)).padding(bottom = 110.dp, end = 40.dp).width(260.dp).clip(RoundedCornerShape(20.dp)).background(Color(0xE6141418)).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Text(app.label, color = Palette.text, fontSize = 18.sp, fontFamily = UiFont, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.padding(start = 6.dp, bottom = 4.dp))
